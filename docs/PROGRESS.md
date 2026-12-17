@@ -16,4 +16,6 @@
 
 ## M2 — Real-time en curso
 
-[M2.1 — WSS autenticado](sprints/M2/M2.1_Report.md) verificado con dos clientes reales. Pendientes mensajería, presencia, escritura y zumbidos. M3 a M8 sin iniciar. Sin autorización para push ni publicación.
+- [M2.1 — WSS autenticado](sprints/M2/M2.1_Report.md) verificado con dos clientes reales.
+- [M2.2 — Mensajería privada](sprints/M2/M2.2_Report.md) verificada en ambos sentidos, con persistencia e idempotencia.
+- Pendientes presencia, escritura y zumbidos. M3 a M8 sin iniciar. Sin autorización para push ni publicación.

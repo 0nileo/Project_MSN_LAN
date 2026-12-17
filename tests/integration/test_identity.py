@@ -30,7 +30,7 @@ def test_upgrade_preserves_invitation_and_duplicate_rolls_back(tmp_path):
         db.close()
     with connect(path) as db:
         register(db, "Alice", "test-password", code)
-        assert db.execute("PRAGMA user_version").fetchone() == (2,)
+        assert db.execute("PRAGMA user_version").fetchone() == (3,)
         stored = db.execute("SELECT password_hash FROM users").fetchone()[0]
         assert stored.startswith("$argon2id$")
         with pytest.raises(RegistrationRejected):

@@ -16,6 +16,42 @@ def receive(socket):
     return frame
 
 
+def send(socket, kind, payload, request_id="a1"):
+    command = {"version": 1, "id": request_id, "type": kind, "payload": payload}
+    socket.send(json.dumps(command))
+    return receive(socket)
+
+
+def check_private_messages(alice, bob, path):
+    payload = {"recipient": "bob", "text": "uno\ndos"}
+    for bad in (
+        {**payload, "sender": "bob"},
+        {**payload, "text": "x" * 4001},
+        {**payload, "recipient": "missing"},
+        {**payload, "recipient": "alice"},
+    ):
+        assert send(alice, "message.send", bad)["type"] == "error"
+    ack = send(alice, "message.send", payload)
+    assert ack["type"] == "message.persisted"
+    with connect(path) as db:
+        assert db.execute("SELECT body FROM messages").fetchall() == [("uno\ndos",)]
+    incoming = receive(bob)
+    assert incoming["type"] == "message"
+    assert incoming["payload"]["sender"] == "alice"
+    assert incoming["payload"]["text"] == payload["text"]
+    assert incoming["payload"]["message_id"] == ack["payload"]["message_id"]
+    retry = send(alice, "message.send", payload)
+    assert retry["payload"] == ack["payload"]
+    conflict = send(alice, "message.send", {**payload, "text": "changed"})
+    assert conflict["payload"]["code"] == "id_conflict"
+    response = send(bob, "message.send", {"recipient": "alice", "text": "x" * 4000})
+    assert response["type"] == "message.persisted"
+    assert receive(alice)["payload"]["sender"] == "bob"
+    with connect(path) as db:
+        assert db.execute("SELECT count(*) FROM conversations").fetchone() == (1,)
+        assert db.execute("SELECT count(*) FROM messages").fetchone() == (2,)
+
+
 def test_verified_wss_and_live_revocation(tmp_path, https_server):
     url, cert = https_server
     context = ssl.create_default_context(cafile=str(cert))
@@ -50,6 +86,7 @@ def test_verified_wss_and_live_revocation(tmp_path, https_server):
             assert receive(bob)["payload"] == {"login": "bob"}
             alice.send("invalid")
             assert receive(alice)["payload"]["code"] == "invalid_command"
+            check_private_messages(alice, bob, tmp_path / "auth.sqlite")
             assert client.post("/auth/login", json=body).status_code == 200
             assert receive(bob)["type"] == "session_ended"
             with pytest.raises(ConnectionClosedError) as closed:

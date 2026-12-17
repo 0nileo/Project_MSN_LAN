@@ -7,13 +7,13 @@ from pathlib import Path
 def connect(path: Path):
     with closing(sqlite3.connect(path)) as db:
         db.execute("PRAGMA foreign_keys = ON")
-        if db.execute("PRAGMA user_version").fetchone()[0] == 2:
+        if db.execute("PRAGMA user_version").fetchone()[0] == 3:
             yield db
             return
         with db:
             db.execute("BEGIN IMMEDIATE")
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version > 2:
+            if version > 3:
                 raise RuntimeError("Unsupported database version")
             if version == 0:
                 db.execute(
@@ -42,4 +42,26 @@ def connect(path: Path):
                     )"""
                 )
                 db.execute("PRAGMA user_version = 2")
+            if version < 3:
+                db.execute(
+                    """CREATE TABLE conversations (
+                        id INTEGER PRIMARY KEY,
+                        first_id INTEGER NOT NULL REFERENCES users(id),
+                        second_id INTEGER NOT NULL REFERENCES users(id),
+                        CHECK (first_id < second_id),
+                        UNIQUE(first_id, second_id)
+                    )"""
+                )
+                db.execute(
+                    """CREATE TABLE messages (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        conversation_id INTEGER NOT NULL REFERENCES conversations(id),
+                        sender_id INTEGER NOT NULL REFERENCES users(id),
+                        client_id TEXT NOT NULL,
+                        body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 4000),
+                        created_at INTEGER NOT NULL,
+                        UNIQUE(sender_id, client_id)
+                    )"""
+                )
+                db.execute("PRAGMA user_version = 3")
         yield db
