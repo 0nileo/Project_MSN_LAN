@@ -4,8 +4,8 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field
 
 from server.database import connect
-from server.history import cutoff
 from server.identity import current_login
+from server.retention import cutoff, send_digest
 
 
 class Message(BaseModel):
@@ -32,6 +32,12 @@ def persist(
         ).fetchone()
         if not pair:
             raise MessageRejected("invalid_recipient")
+        now = int(time.time())
+        if db.execute(
+            "SELECT 1 FROM expired_sends WHERE digest = ? AND expires_at > ?",
+            (send_digest(pair[0], client_id), now),
+        ).fetchone():
+            raise MessageRejected("expired")
         participants = sorted(pair)
         db.execute(
             """INSERT INTO conversations(first_id, second_id) VALUES (?, ?)
@@ -46,14 +52,14 @@ def persist(
             """INSERT INTO messages
                (conversation_id, sender_id, client_id, body, created_at)
                VALUES (?, ?, ?, ?, ?) ON CONFLICT(sender_id, client_id) DO NOTHING""",
-            (conversation, pair[0], client_id, message.text, int(time.time())),
+            (conversation, pair[0], client_id, message.text, now),
         )
         row = db.execute(
             """SELECT id, created_at, conversation_id, body FROM messages
                WHERE sender_id = ? AND client_id = ?""",
             (pair[0], client_id),
         ).fetchone()
-        if row[1] <= cutoff():
+        if row[1] <= cutoff(now):
             raise MessageRejected("expired")
         if row[2:] != (conversation, message.text):
             raise MessageRejected("id_conflict")

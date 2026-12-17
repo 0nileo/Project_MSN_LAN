@@ -2,7 +2,7 @@ import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 
 @contextmanager
@@ -81,4 +81,13 @@ def connect(path: Path):
                 db.execute("CREATE INDEX message_page ON messages(conversation_id, id)")
                 db.execute("CREATE INDEX message_age ON messages(created_at)")
                 db.execute("PRAGMA user_version = 5")
+            if version < 6:
+                db.execute(
+                    """CREATE TABLE expired_sends (
+                        digest BLOB PRIMARY KEY NOT NULL,
+                        expires_at INTEGER NOT NULL
+                    ) WITHOUT ROWID"""
+                )
+                db.execute("CREATE INDEX send_expiry ON expired_sends(expires_at)")
+                db.execute("PRAGMA user_version = 6")
         yield db

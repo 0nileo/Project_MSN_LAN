@@ -23,4 +23,5 @@
 ## M3 — Persistence
 
 - [M3.1 — Lectura privada e historial](sprints/M3/M3.1_Report.md) implementada. La API exige IDs explícitos. En M4 el cliente deberá enviarlos solo para mensajes visibles en el chat activo con foco.
-- Pendientes limpieza física, pruebas de recuperación y reconexión. M4 a M8 sin iniciar. Sin autorización para push ni publicación.
+- [M3.2 — Retención e idempotencia](sprints/M3/M3.2_Report.md) implementada. Se purgan mensajes vencidos al iniciar y cada 24 horas. Los hashes de envío caducan 30 días después del vencimiento del mensaje.
+- Pendientes pruebas integrales de recuperación y reconexión. M4 a M8 sin iniciar. Sin autorización para push ni publicación.

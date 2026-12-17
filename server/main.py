@@ -1,4 +1,6 @@
+import asyncio
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -10,10 +12,22 @@ from server.history import NotParticipant
 from server.history_api import history_router
 from server.identity import RegistrationRejected, Unauthorized
 from server.realtime import realtime_router
+from server.retention import cleanup, periodic_cleanup
 
 
 def create_app(database: Path) -> FastAPI:
-    app = FastAPI(title="Project MSN LAN")
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        await asyncio.to_thread(cleanup, database)
+        stop = asyncio.Event()
+        task = asyncio.create_task(periodic_cleanup(database, stop))
+        try:
+            yield
+        finally:
+            stop.set()
+            await task
+
+    app = FastAPI(title="Project MSN LAN", lifespan=lifespan)
     app.include_router(auth_router(database))
     app.include_router(history_router(database))
     app.include_router(realtime_router(database))

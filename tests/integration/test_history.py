@@ -1,3 +1,6 @@
+import sqlite3
+import time
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -6,6 +9,7 @@ from server.identity import register, sign_in
 from server.invitations import issue_invitation
 from server.main import create_app
 from server.messaging import Message, MessageRejected, persist
+from server.retention import DAY, cleanup
 
 
 @pytest.fixture
@@ -101,3 +105,79 @@ def test_offline_pagination_retry_and_expiration(accounts):
         assert bob.get("/conversations").json()[0]["unread"] == 0
         with pytest.raises(MessageRejected, match="expired"):
             deliver(path, tokens["alice"], "bob", "2")
+
+
+def test_late_startup_cleanup_and_bounded_retry_window(accounts, monkeypatch):
+    path, tokens = accounts
+    monkeypatch.setenv("MSN_RETENTION_DAYS", "7")
+    now = int(time.time())
+    for key in ("expired", "ancient", "keep"):
+        deliver(path, tokens["alice"], "bob", key)
+    with connect(path) as db, db:
+        db.executemany(
+            "UPDATE messages SET created_at = ? WHERE client_id = ?",
+            [(now - 10 * DAY, "expired"), (now - 37 * DAY, "ancient")],
+        )
+    with api(path, tokens["bob"]) as client:
+        assert client.get("/conversations").json()[0]["unread"] == 1
+        assert client.get("/sync").json()["items"][0]["text"] == "keep"
+    with connect(path) as db:
+        assert db.execute("SELECT body FROM messages").fetchall() == [("keep",)]
+        assert db.execute("SELECT count(*) FROM conversations").fetchone() == (1,)
+        assert db.execute("SELECT count(*) FROM users").fetchone() == (3,)
+        rows = db.execute("SELECT * FROM expired_sends").fetchall()
+        assert len(rows) == 1
+        digest, expires = rows[0]
+        assert isinstance(digest, bytes) and len(digest) == 32
+        assert expires == now + 27 * DAY
+    for target in ("bob", "carol"):
+        with pytest.raises(MessageRejected, match="expired"):
+            deliver(path, tokens["alice"], target, "expired")
+    deliver(path, tokens["carol"], "bob", "expired")
+    cleanup(path, now=expires - 1)
+    with connect(path) as db:
+        assert db.execute(
+            "SELECT expires_at FROM expired_sends WHERE digest = ?", (digest,)
+        ).fetchone() == (expires,)
+    cleanup(path, now=expires)
+    with connect(path) as db:
+        assert (
+            db.execute(
+                "SELECT 1 FROM expired_sends WHERE digest = ?", (digest,)
+            ).fetchone()
+            is None
+        )
+    cleanup(path, now=now + 40 * DAY)
+    with connect(path) as db:
+        assert db.execute("SELECT count(*) FROM expired_sends").fetchone() == (0,)
+
+
+def test_failed_cleanup_rolls_back_digest_and_message(accounts, monkeypatch):
+    path, tokens = accounts
+    monkeypatch.setenv("MSN_RETENTION_DAYS", "30")
+    msg = deliver(path, tokens["alice"], "bob", "id-1")
+    with connect(path) as db:
+        db.execute(
+            """CREATE TRIGGER block_delete BEFORE DELETE ON messages BEGIN
+               SELECT RAISE(ABORT, 'simulated failure'); END"""
+        )
+    with pytest.raises(sqlite3.IntegrityError, match="simulated failure"):
+        cleanup(path, now=msg["created_at"] + 30 * DAY)
+    with connect(path) as db:
+        assert db.execute("SELECT count(*) FROM messages").fetchone() == (1,)
+        assert db.execute("SELECT count(*) FROM expired_sends").fetchone() == (0,)
+
+
+def test_hash_stops_blocking_at_deadline_before_daily_cleanup(accounts, monkeypatch):
+    path, tokens = accounts
+    monkeypatch.setenv("MSN_RETENTION_DAYS", "30")
+    now = int(time.time())
+    monkeypatch.setattr(time, "time", lambda: now)
+    deliver(path, tokens["alice"], "bob", "reuse")
+    with connect(path) as db, db:
+        db.execute("UPDATE messages SET created_at = ?", (now - 60 * DAY + 1,))
+    cleanup(path)
+    with pytest.raises(MessageRejected, match="expired"):
+        deliver(path, tokens["alice"], "bob", "reuse")
+    now += 1
+    assert deliver(path, tokens["alice"], "bob", "reuse")["created_at"] == now

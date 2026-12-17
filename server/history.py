@@ -1,19 +1,11 @@
-import os
 import sqlite3
-import time
 
 from server.identity import current_login
+from server.retention import cutoff
 
 
 class NotParticipant(Exception):
     pass
-
-
-def cutoff() -> int:
-    days = int(os.getenv("MSN_RETENTION_DAYS", "30"))
-    if not 1 <= days <= (2**63 - 1) // 86400:
-        raise ValueError("Invalid message retention")
-    return int(time.time()) - days * 86400
 
 
 def viewer(db: sqlite3.Connection, token: str) -> int:
