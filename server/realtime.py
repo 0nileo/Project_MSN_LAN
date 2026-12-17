@@ -7,8 +7,9 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from server.database import connect
-from server.identity import Unauthorized, current_login
+from server.identity import Unauthorized, session_details, update_status
 from server.messaging import Message, MessageRejected, persist
+from server.presence import Availability, Nudge, NudgeLimiter, Typing
 
 
 class Command(BaseModel):
@@ -23,20 +24,59 @@ def event(kind: str, payload: dict) -> dict:
     return {"version": 1, "id": uuid4().hex, "type": kind, "payload": payload}
 
 
-def authenticate(database: Path, token: str) -> str:
+def authenticate(database: Path, token: str) -> tuple[str, str, str | None]:
     with connect(database) as db:
-        return current_login(db, token)
+        return session_details(db, token)
+
+
+def set_status(database: Path, token: str, state: Availability):
+    with connect(database) as db:
+        update_status(db, token, state.status, state.reason)
 
 
 def realtime_router(database: Path) -> APIRouter:
     router = APIRouter()
     clients: dict[str, asyncio.Queue] = {}
+    states: dict[str, Availability] = {}
+    limiter = NudgeLimiter()
     admission = asyncio.Lock()
 
-    async def dispatch(command: Command, token: str) -> dict:
+    def broadcast(login: str):
+        state = states.get(login)
+        data = state.public(login) if state else {"login": login, "status": "offline"}
+        for name, target in clients.items():
+            if name != login and not target.full():
+                target.put_nowait(event("presence", data))
+
+    async def dispatch(command: Command, token: str, login: str) -> dict:
         request = {"request_id": command.id}
         if command.type == "ping" and not command.payload:
             return event("pong", request)
+        if command.type == "presence.set":
+            state = Availability.model_validate(command.payload)
+            async with admission:
+                await asyncio.to_thread(set_status, database, token, state)
+                states[login] = state
+                broadcast(login)
+            return event("presence.updated", {**request, **state.public(login)})
+        if command.type in ("nudge", "typing"):
+            model = Nudge if command.type == "nudge" else Typing
+            signal = model.model_validate(command.payload)
+            recipient = signal.recipient.casefold()
+            target = clients.get(recipient)
+            if recipient == login or target is None or target.full():
+                return event("error", {**request, "code": "unavailable"})
+            if isinstance(signal, Nudge):
+                if not limiter.allow(login):
+                    return event("error", {**request, "code": "rate_limited"})
+                payload = {
+                    "sender": login,
+                    "silent": states[recipient].silent_nudges,
+                }
+            else:
+                payload = {"sender": login, "active": signal.active, "ttl_seconds": 5}
+            target.put_nowait(event(command.type, payload))
+            return event("accepted", request)
         if command.type == "message.send":
             message = Message.model_validate(command.payload)
             try:
@@ -51,6 +91,8 @@ def realtime_router(database: Path) -> APIRouter:
             if created and target is not None:
                 if target.full():
                     del clients[data["recipient"]]
+                    del states[data["recipient"]]
+                    broadcast(data["recipient"])
                 else:
                     target.put_nowait(event("message", data))
             return event("message.persisted", {**request, **data})
@@ -69,18 +111,25 @@ def realtime_router(database: Path) -> APIRouter:
             return
         async with admission:
             try:
-                login = await asyncio.to_thread(authenticate, database, token)
+                login, status, reason = await asyncio.to_thread(
+                    authenticate, database, token
+                )
             except Unauthorized:
                 await socket.close()
                 return
             await socket.accept()
             queue = asyncio.Queue(maxsize=64)
             clients[login] = queue
+            states[login] = Availability(status=status, reason=reason)
+            snapshot = [state.public(name) for name, state in states.items()]
+            broadcast(login)
 
         inbound = asyncio.create_task(socket.receive())
         outbound = asyncio.create_task(queue.get())
         try:
-            await socket.send_json(event("ready", {"login": login}))
+            await socket.send_json(
+                event("ready", {"login": login, "presence": snapshot})
+            )
             while True:
                 done, _ = await asyncio.wait(
                     [inbound, outbound], timeout=1, return_when=asyncio.FIRST_COMPLETED
@@ -93,7 +142,10 @@ def realtime_router(database: Path) -> APIRouter:
                     await socket.close(code=4001, reason="connection_replaced")
                     return
                 if outbound in done:
-                    await socket.send_json(outbound.result())
+                    pending = outbound.result()
+                    if pending["type"] == "nudge" and states[login].silent_nudges:
+                        pending["payload"]["silent"] = True
+                    await socket.send_json(pending)
                     outbound = asyncio.create_task(queue.get())
                 if not frame:
                     continue
@@ -104,7 +156,7 @@ def realtime_router(database: Path) -> APIRouter:
                     return
                 try:
                     command = Command.model_validate_json(text)
-                    reply = await dispatch(command, token)
+                    reply = await dispatch(command, token, login)
                 except ValidationError:
                     reply = event("error", {"code": "invalid_command"})
                 await socket.send_json(reply)
@@ -116,6 +168,8 @@ def realtime_router(database: Path) -> APIRouter:
         finally:
             if clients.get(login) is queue:
                 del clients[login]
+                del states[login]
+                broadcast(login)
             inbound.cancel()
             outbound.cancel()
             await asyncio.gather(inbound, outbound, return_exceptions=True)

@@ -11,6 +11,8 @@ Ventanas: login (recordar sesión), registro por invitación, contactos (directo
 | Ausente | Sí | Sí | No | Sí | No |
 | Desconectado | Pendiente servidor | No | No | No | No |
 
+En Ausente y No disponible, mostrar cada zumbido recibido únicamente como aviso silencioso dentro del chat, sin vibración, sonido, popup ni cambio de foco. Esta regla específica prevalece sobre el popup habitual de Ausente. Los zumbidos son efímeros y no se guardan en el historial ni se entregan a usuarios desconectados.
+
 Nunca tomar foco automáticamente. En No disponible mostrar motivo opcional (p.ej. Jugando Overwatch) y conservar mensajes sin leer. No reproducir zumbidos viejos al reconectar. Preferencias personales pueden silenciar más avisos, no anular No disponible. El popup admite respuesta escrita con clic explícito, usa el mismo servicio que chat y conserva borrador mientras se escribe. Valores iniciales revisables: opacidad 90%, 8 s, pausa al pasar mouse, máximo 3 popups, vista previa configurable. En pantalla completa no interrumpir: probar Windows; no prometer overlay sobre juegos exclusivos. Si no se puede mostrar sin interferir, usar aviso diferido/contador.
 
 Fondos privados en cliente; formato de mensajes visible a ambos con opciones permitidas y fallback de fuentes. No interpretar HTML arbitrario. Recordar geometría de ventanas, asegurar que sigan visibles al cambiar monitor. Cerrar ventana principal minimiza a bandeja; opción Salir cierra y desconecta. Arrastrar/soltar contactos debe ofrecer modo claro de agregar a otro grupo o mover sin borrar membresías involuntariamente. Diseñar mockups detallados al llegar a M4–M6.

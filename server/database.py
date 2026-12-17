@@ -7,13 +7,13 @@ from pathlib import Path
 def connect(path: Path):
     with closing(sqlite3.connect(path)) as db:
         db.execute("PRAGMA foreign_keys = ON")
-        if db.execute("PRAGMA user_version").fetchone()[0] == 3:
+        if db.execute("PRAGMA user_version").fetchone()[0] == 4:
             yield db
             return
         with db:
             db.execute("BEGIN IMMEDIATE")
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version > 3:
+            if version > 4:
                 raise RuntimeError("Unsupported database version")
             if version == 0:
                 db.execute(
@@ -64,4 +64,11 @@ def connect(path: Path):
                     )"""
                 )
                 db.execute("PRAGMA user_version = 3")
+            if version < 4:
+                db.execute(
+                    "ALTER TABLE sessions ADD COLUMN status TEXT NOT NULL "
+                    "DEFAULT 'online' CHECK(status IN ('online','away','busy'))"
+                )
+                db.execute("ALTER TABLE sessions ADD COLUMN reason TEXT")
+                db.execute("PRAGMA user_version = 4")
         yield db

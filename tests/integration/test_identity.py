@@ -8,8 +8,10 @@ from server.identity import (
     Unauthorized,
     current_login,
     register,
+    session_details,
     sign_in,
     sign_out,
+    update_status,
 )
 from server.invitations import issue_invitation
 
@@ -30,7 +32,7 @@ def test_upgrade_preserves_invitation_and_duplicate_rolls_back(tmp_path):
         db.close()
     with connect(path) as db:
         register(db, "Alice", "test-password", code)
-        assert db.execute("PRAGMA user_version").fetchone() == (3,)
+        assert db.execute("PRAGMA user_version").fetchone() == (4,)
         stored = db.execute("SELECT password_hash FROM users").fetchone()[0]
         assert stored.startswith("$argon2id$")
         with pytest.raises(RegistrationRejected):
@@ -45,10 +47,14 @@ def test_replacement_failed_login_stale_logout_and_expiry(tmp_path, monkeypatch)
     with connect(tmp_path / "test.sqlite") as db:
         register(db, "alice", "test-password", issue_invitation(db))
         first = sign_in(db, "alice", "test-password", lifetime=60)
+        update_status(db, first.token, "busy", "Estudiando")
         with pytest.raises(Unauthorized):
             sign_in(db, "alice", "wrong", lifetime=60)
         assert current_login(db, first.token) == "alice"
         second = sign_in(db, "ALICE", "test-password", lifetime=60)
+        assert session_details(db, second.token) == ("alice", "online", None)
+        with pytest.raises(Unauthorized):
+            update_status(db, first.token, "away", None)
         with pytest.raises(Unauthorized):
             current_login(db, first.token)
         with pytest.raises(Unauthorized):

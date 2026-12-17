@@ -70,21 +70,40 @@ def sign_in(
             """INSERT INTO sessions(user_id, token_hash, expires_at) VALUES (?, ?, ?)
                ON CONFLICT(user_id) DO UPDATE SET
                    token_hash = excluded.token_hash,
-                   expires_at = excluded.expires_at""",
+                   expires_at = excluded.expires_at,
+                   status = 'online', reason = NULL""",
             (user[0], _digest(session.token), session.expires_at),
         )
     return session
 
 
 def current_login(db: sqlite3.Connection, token: str) -> str:
+    return session_details(db, token)[0]
+
+
+def session_details(db: sqlite3.Connection, token: str) -> tuple[str, str, str | None]:
     row = db.execute(
-        """SELECT login FROM users JOIN sessions ON users.id = sessions.user_id
+        """SELECT login, status, reason FROM users
+           JOIN sessions ON users.id = sessions.user_id
            WHERE token_hash = ? AND expires_at > ?""",
         (_digest(token), int(time.time())),
     ).fetchone()
     if not row:
         raise Unauthorized
-    return row[0]
+    return row
+
+
+def update_status(
+    db: sqlite3.Connection, token: str, status: str, reason: str | None
+) -> None:
+    with db:
+        result = db.execute(
+            """UPDATE sessions SET status = ?, reason = ?
+               WHERE token_hash = ? AND expires_at > ?""",
+            (status, reason, _digest(token), int(time.time())),
+        )
+        if not result.rowcount:
+            raise Unauthorized
 
 
 def sign_out(db: sqlite3.Connection, token: str) -> None:
