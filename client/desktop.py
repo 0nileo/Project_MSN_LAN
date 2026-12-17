@@ -1,9 +1,10 @@
 from pathlib import Path
 from uuid import uuid4
 
-from PySide6.QtCore import QObject, QTimer
+from PySide6.QtCore import QObject, Qt, QTimer
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 
+from client.chat import Chat
 from client.network import Network
 from client.profile import Profile
 from client.recovery import Recovery
@@ -23,6 +24,11 @@ class Desktop(QObject):
         self.names = []
         self.presence = {}
         self.counts = {}
+        self.chats = {}
+        self.conversations = {}
+        self.reading = {}
+        self.sending = {}
+        self.contacts.people.itemActivated.connect(self.open_item)
         self.retry = QTimer(self, singleShot=True)
         self.retry.timeout.connect(self.open)
         self.heartbeat = QTimer(self, interval=20000)
@@ -179,6 +185,22 @@ class Desktop(QObject):
         elif path == "/auth/directory":
             self.names = data
             self.render()
+        elif path.endswith("/read"):
+            name, ids = self.reading.pop(path)
+            self.counts[name] = max(0, self.counts.get(name, 0) - len(ids))
+            chat = self.chats[name]
+            chat.pending.difference_update(ids)
+            chat.schedule_scan()
+            self.render()
+        elif path.startswith("/conversations/"):
+            cid = int(path.split("/")[2])
+            for name, chat in self.chats.items():
+                if self.conversations.get(name) == cid:
+                    for row in reversed(data["items"]):
+                        chat.append(row, row["sender"] == name)
+                    chat.older.setVisible(data["has_more"])
+                    chat.older.setEnabled(True)
+                    break
         elif path.startswith("/sync?"):
             for message in self.recovery.synchronize(data):
                 self.message(message)
@@ -190,6 +212,12 @@ class Desktop(QObject):
                     self.recovery.discard(key)
                 for command in self.recovery.retries():
                     self.net.send(command)
+                for chat in self.chats.values():
+                    if chat.notice.text().startswith("Sin conexión"):
+                        chat.notice.clear()
+                    if not chat.older.isEnabled():
+                        self.load_history(chat)
+                    chat.schedule_scan()
 
     def open(self):
         if self.recovery:
@@ -221,6 +249,33 @@ class Desktop(QObject):
             self.reset("Tu sesión terminó o se inició en otro equipo.")
         elif kind == "pong":
             self.recovery.pong(data["request_id"])
+        elif kind == "accepted":
+            self.sending.pop(data["request_id"], None)
+        elif kind in ("typing", "nudge"):
+            name = data["sender"]
+            chat = self.chats.get(name)
+            if kind == "nudge":
+                chat = self.chat_for(name)
+                chat.log.addItem("• " + name + " te envió un zumbido.")
+                if chat.isVisible():
+                    chat.log.scrollToBottom()
+            elif chat:
+                chat.indicator.setText(
+                    f"{name} está escribiendo…" if data["active"] else ""
+                )
+                chat.typing_timeout.start()
+        elif kind == "error":
+            key = data.get("request_id", "")
+            self.recovery.discard(key)
+            name = self.sending.pop(key, None)
+            view = self.chats.get(name, self.contacts)
+            view.notice.setText(
+                {
+                    "unavailable": "El contacto no está disponible.",
+                    "rate_limited": "Esperá antes de enviar otro zumbido.",
+                    "expired": "El envío venció.",
+                }.get(data["code"], "No se pudo completar el envío.")
+            )
         elif kind == "presence":
             name = data["login"]
             if data["status"] == "offline":
@@ -234,10 +289,95 @@ class Desktop(QObject):
             self.message(data)
 
     def message(self, data):
-        if data["sender"] != self.recovery.login and data.get("unread", True):
-            name = data["sender"]
+        incoming = data["sender"] != self.recovery.login
+        name = data["sender"] if incoming else data["recipient"]
+        self.conversations[name] = data["conversation_id"]
+        if not incoming:
+            self.sending.pop(data["client_id"], None)
+        if name in self.chats:
+            chat = self.chats[name]
+            chat.append(data, incoming)
+            if not incoming and name not in self.sending.values():
+                chat.notice.clear()
+        if incoming and data.get("unread", True):
             self.counts[name] = self.counts.get(name, 0) + 1
             self.render()
+
+    def open_item(self, item):
+        name = item.data(Qt.ItemDataRole.UserRole)
+        chat = self.chat_for(name)
+        chat.showNormal()
+        chat.raise_()
+        chat.activateWindow()
+        chat.input.setFocus()
+        self.load_history(chat)
+
+    def chat_for(self, name):
+        if name not in self.chats:
+            chat = Chat(name)
+            self.chats[name] = chat
+            chat.send.clicked.connect(lambda: self.send_message(chat))
+            chat.nudge.clicked.connect(lambda: self.signal_peer(chat, "nudge"))
+            chat.input.textChanged.connect(lambda: self.typing(chat))
+            chat.older.clicked.connect(lambda: self.load_history(chat, True))
+            chat.visible_messages.connect(lambda ids: self.mark_visible(chat, ids))
+        return self.chats[name]
+
+    def load_history(self, chat, older=False):
+        cid = self.conversations.get(chat.peer)
+        if cid and self.heartbeat.isActive():
+            chat.older.setEnabled(False)
+            path = f"/conversations/{cid}/messages"
+            if older and chat.ids:
+                path += f"?before={min(chat.ids)}"
+            self.net.request(path, self.token)
+
+    def mark_visible(self, chat, ids):
+        if not self.heartbeat.isActive():
+            return
+        path = f"/conversations/{self.conversations[chat.peer]}/read"
+        if path not in self.reading:
+            self.reading[path] = (chat.peer, ids)
+            self.net.request(path, self.token, {"message_ids": ids})
+
+    def send_message(self, chat):
+        text = chat.input.toPlainText()
+        if not text.strip() or len(text) > 4000 or not self.recovery:
+            return
+        command = self.recovery.compose(chat.peer, text)
+        self.sending[command["id"]] = chat.peer
+        chat.input.clear()
+        if self.heartbeat.isActive():
+            chat.notice.setText("Enviando…")
+            self.net.send(command)
+        else:
+            chat.notice.setText("Pendiente de reconexión.")
+
+    def signal_peer(self, chat, kind, **fields):
+        if not self.heartbeat.isActive() or chat.peer not in self.presence:
+            if kind == "nudge":
+                chat.notice.setText("El contacto no está disponible.")
+            return
+        key = uuid4().hex
+        if kind == "nudge":
+            self.sending[key] = chat.peer
+        self.net.send(
+            {
+                "version": 1,
+                "id": key,
+                "type": kind,
+                "payload": {"recipient": chat.peer, **fields},
+            }
+        )
+
+    def typing(self, chat):
+        active = bool(chat.input.toPlainText())
+        if not active or not chat.typing_pause.isActive():
+            self.signal_peer(chat, "typing", active=active)
+            if active:
+                chat.typing_pause.start()
+            else:
+                chat.typing_pause.stop()
 
     def render(self):
         self.contacts.render(self.names, self.presence, self.counts)
@@ -272,7 +412,10 @@ class Desktop(QObject):
         if not self.recovery or self.retry.isActive():
             return
         self.heartbeat.stop()
+        self.reading.clear()
         self.contacts.notice.setText("Sin conexión. Reintentando…")
+        for chat in self.chats.values():
+            chat.notice.setText("Sin conexión. Reintentando…")
         self.retry.start(self.recovery.disconnected())
         old = self.net
         self.bind_network(old.profile)
@@ -291,6 +434,14 @@ class Desktop(QObject):
     def stop(self):
         self.heartbeat.stop()
         self.retry.stop()
+        for chat in self.chats.values():
+            chat.close()
+            chat.deleteLater()
+        self.chats.clear()
+        self.conversations.clear()
+        self.reading.clear()
+        self.sending.clear()
+        self.counts.clear()
         if self.recovery:
             self.recovery.close()
             self.recovery = None

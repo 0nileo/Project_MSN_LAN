@@ -2,7 +2,7 @@ from pathlib import Path
 from unittest.mock import Mock
 from urllib.parse import urlsplit
 
-from PySide6.QtCore import QSettings
+from PySide6.QtCore import QSettings, Qt
 
 from client.credentials import Credentials
 from client.desktop import Desktop
@@ -58,6 +58,36 @@ def test_desktop_registration_directory_and_logout(qtbot, tmp_path, https_server
     qtbot.waitUntil(lambda: alice.names == ["bob"] and bob.names == ["alice"])
     assert alice.contacts.people.count() == 1
     assert "bob" in alice.contacts.people.item(0).text()
+    alice.contacts.people.itemActivated.emit(alice.contacts.people.item(0))
+    outgoing = alice.chats["bob"]
+    outgoing.input.setPlainText("<b>Prueba</b>\nSegunda línea")
+    qtbot.keyClick(outgoing.input, Qt.Key.Key_Return)
+    qtbot.waitUntil(lambda: bob.counts.get("alice") == 1)
+    qtbot.waitUntil(lambda: outgoing.log.count() == 1)
+    assert not bob.chats
+    bob.contacts.people.itemActivated.emit(bob.contacts.people.item(0))
+    incoming = bob.chats["alice"]
+    qtbot.waitUntil(lambda: incoming.log.count() == 1)
+    assert "<b>Prueba</b>\nSegunda línea" in incoming.log.item(0).text()
+    qtbot.waitUntil(lambda: bob.counts.get("alice") == 0)
+    incoming.input.setPlainText("Respuesta")
+    incoming.send.click()
+    qtbot.waitUntil(lambda: outgoing.log.count() == 2)
+    assert "Respuesta" in outgoing.log.item(1).text()
+    incoming.showMinimized()
+    outgoing.input.setPlainText("Pendiente")
+    outgoing.send.click()
+    qtbot.waitUntil(lambda: bob.counts.get("alice") == 1)
+    incoming.check_visible()
+    assert not bob.reading
+    assert bob.counts["alice"] == 1
+    bob.contacts.status.setCurrentIndex(bob.contacts.status.findData("away"))
+    bob.change_status()
+    qtbot.waitUntil(lambda: alice.presence["bob"]["status"] == "away")
+    outgoing.nudge.click()
+    qtbot.waitUntil(lambda: incoming.log.count() == 4)
+    assert incoming.isMinimized()
+    assert "zumbido" in incoming.log.item(3).text()
     alice.credentials.read.return_value = alice.token
     alice.stop()
     alice.contacts.hide()

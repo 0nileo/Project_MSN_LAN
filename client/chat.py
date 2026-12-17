@@ -1,0 +1,129 @@
+from datetime import datetime
+
+from PySide6.QtCore import QEvent, Qt, QTimer, Signal
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QListWidget,
+    QListWidgetItem,
+    QPlainTextEdit,
+    QPushButton,
+)
+
+from client.views import Shell, label
+
+
+class Composer(QPlainTextEdit):
+    submitted = Signal()
+
+    def keyPressEvent(self, event):
+        if (
+            event.key() in (Qt.Key.Key_Enter, Qt.Key.Key_Return)
+            and not event.modifiers()
+        ):
+            self.submitted.emit()
+            return
+        super().keyPressEvent(event)
+
+
+class Chat(Shell):
+    visible_messages = Signal(list)
+
+    def __init__(self, name):
+        super().__init__(name)
+        self.resize(480, 535)
+        self.peer = name
+        self.older = QPushButton("Ver mensajes anteriores")
+        self.older.hide()
+        self.log = QListWidget()
+        self.log.setWordWrap(True)
+        self.log.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
+        self.log.setTextElideMode(Qt.TextElideMode.ElideNone)
+        self.log.setSpacing(2)
+        self.indicator = label("", "hint")
+        self.input = Composer()
+        self.input.setPlaceholderText("Escribí un mensaje…")
+        self.input.setMaximumHeight(100)
+        self.send = QPushButton("Enviar")
+        self.send.setObjectName("primary")
+        self.input.submitted.connect(self.send.click)
+        self.nudge = QPushButton("Zumbido")
+        self.length = label("0 / 4000", "hint")
+        self.input.textChanged.connect(self.update_length)
+        buttons = QHBoxLayout()
+        buttons.addWidget(self.nudge)
+        buttons.addStretch()
+        buttons.addWidget(self.length)
+        buttons.addWidget(self.send)
+        for item in (self.older, self.log, self.indicator, self.notice, self.input):
+            self.column.addWidget(item, int(item is self.log))
+        self.column.addLayout(buttons)
+        self.ids = set()
+        self.newest = 0
+        self.pending = set()
+        self.scan = QTimer(self, interval=80, singleShot=True)
+        self.scan.timeout.connect(self.check_visible)
+        self.log.verticalScrollBar().valueChanged.connect(self.schedule_scan)
+        self.typing_timeout = QTimer(self, interval=5000, singleShot=True)
+        self.typing_timeout.timeout.connect(self.indicator.clear)
+        self.typing_pause = QTimer(self, interval=2500, singleShot=True)
+
+    def update_length(self):
+        size = len(self.input.toPlainText())
+        self.length.setText(f"{size} / 4000")
+        self.send.setEnabled(0 < size <= 4000)
+
+    def schedule_scan(self):
+        self.scan.start()
+
+    def event(self, event):
+        if hasattr(self, "scan") and event.type() in (
+            QEvent.Type.WindowActivate,
+            QEvent.Type.Show,
+            QEvent.Type.Resize,
+        ):
+            self.schedule_scan()
+        return super().event(event)
+
+    def append(self, message, incoming):
+        mid = message["message_id"]
+        if mid in self.ids:
+            return
+        self.ids.add(mid)
+        stamp = datetime.fromtimestamp(message["created_at"]).strftime("%d/%m %H:%M")
+        who = self.peer if incoming else "Yo"
+        row = QListWidgetItem(f"{who}   ·   {stamp}\n{message['text']}")
+        row.setData(Qt.ItemDataRole.UserRole, mid)
+        row.setBackground(QColor("#edf6ff" if incoming else "#e6f7ed"))
+        if incoming and message.get("unread", True):
+            self.pending.add(mid)
+        bar = self.log.verticalScrollBar()
+        follow = bar.value() == bar.maximum()
+        pos = self.log.count()
+        while pos and mid < self.newest:
+            previous = self.log.item(pos - 1).data(Qt.ItemDataRole.UserRole)
+            if previous is not None and previous < mid:
+                break
+            pos -= 1
+        self.newest = max(mid, self.newest)
+        self.log.insertItem(pos, row)
+        if follow:
+            self.log.scrollToBottom()
+        self.schedule_scan()
+
+    def check_visible(self):
+        if not self.isActiveWindow() or self.isMinimized() or not self.isVisible():
+            return
+        viewport = self.log.viewport().rect()
+        ids = []
+        first = self.log.indexAt(viewport.topLeft()).row()
+        for index in range(max(first, 0), self.log.count()):
+            row = self.log.item(index)
+            rect = self.log.visualItemRect(row)
+            if rect.top() > viewport.bottom():
+                break
+            mid = row.data(Qt.ItemDataRole.UserRole)
+            if mid in self.pending and rect.intersects(viewport):
+                ids.append(mid)
+        if ids:
+            self.visible_messages.emit(ids[:100])
