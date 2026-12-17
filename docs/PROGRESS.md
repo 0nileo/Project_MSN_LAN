@@ -28,4 +28,5 @@
 
 ## M4 — Desktop
 
-Pendiente integrar la política de recuperación con temporizadores, red asíncrona y ventanas de Qt. M4 a M8 sin implementar. Sin autorización para push ni publicación.
+- [M4.1 — Perfil LAN y red Qt](sprints/M4/M4.1_Report.md) verificada con HTTPS y WSS en loopback. Pendientes las ventanas, sesión segura, temporizadores y directorio.
+- M5 a M8 sin iniciar. Sin autorización para push ni publicación.

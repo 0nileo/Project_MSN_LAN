@@ -34,6 +34,7 @@
 | RNF-10 | Modularidad, testabilidad, separación de UI/red/lógica, configuración externa, Ruff y Pytest, decisiones justificadas. |
 
 ## Detalles de comportamiento preaprobados y revisables
+- Primera conexión del cliente por archivo importable entregado por el administrador por un medio de confianza. Incluye dirección LAN, puerto y certificado público de la CA. No distribuir claves privadas ni credenciales. La configuración de confianza se limita al cliente.
 - RF-07. Descontar del contador privado únicamente mensajes recibidos que se muestran en la zona visible del chat activo con foco. Recibir, sincronizar, abrir en segundo plano o ver un popup no implica lectura. El remitente no recibe confirmaciones de lectura.
 - Motivo de No disponible: hasta 100 caracteres, opcional, visible mientras el estado sea No disponible, último motivo reutilizable. No se convierte en un estado nuevo.
 - Una sesión activa por cuenta. Un nuevo login válido revoca la sesión anterior y pone al usuario Online. El cliente desplazado recibe un aviso y vuelve al login. Un intento fallido no revoca la sesión. La reconexión con la sesión vigente conserva la disponibilidad anterior. Offline al perder la última conexión activa de la sesión vigente.

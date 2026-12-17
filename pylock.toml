@@ -244,6 +244,28 @@ url = "https://files.pythonhosted.org/packages/71/46/17f022dd3e953bf20a04a028a21
 sha256 = "2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9"
 
 [[packages]]
+name = "pyside6-addons"
+version = "6.12.1"
+
+[[packages.wheels]]
+name = "pyside6_addons-6.12.1-cp310-abi3-win_amd64.whl"
+url = "https://files.pythonhosted.org/packages/0a/26/fcf4afdbba5c9594b3dab24891363561ef1aafbcbd966914ab834923315e/pyside6_addons-6.12.1-cp310-abi3-win_amd64.whl"
+
+[packages.wheels.hashes]
+sha256 = "14c5264550e47d0a0647cee989bb1568021c37c8cec976c39a492a14e9ca2bb7"
+
+[[packages]]
+name = "pyside6-essentials"
+version = "6.12.1"
+
+[[packages.wheels]]
+name = "pyside6_essentials-6.12.1-cp310-abi3-win_amd64.whl"
+url = "https://files.pythonhosted.org/packages/6f/f0/8db372b4730d9a847edd7c1007f23a468e5ee529a322a2e7d26fc788186f/pyside6_essentials-6.12.1-cp310-abi3-win_amd64.whl"
+
+[packages.wheels.hashes]
+sha256 = "b5b31abbf2d5c64e8b756d81b198744ef62b0a3c47f0e33ca87523fdd369a9ea"
+
+[[packages]]
 name = "pytest"
 version = "9.2.0"
 
@@ -255,6 +277,17 @@ url = "https://files.pythonhosted.org/packages/51/39/1f5d8c8877a0fa327db959c1934
 sha256 = "07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588"
 
 [[packages]]
+name = "pytest-qt"
+version = "4.5.0"
+
+[[packages.wheels]]
+name = "pytest_qt-4.5.0-py3-none-any.whl"
+url = "https://files.pythonhosted.org/packages/cc/d0/8339b888ad64a3d4e508fed8245a402b503846e1972c10ad60955883dcbb/pytest_qt-4.5.0-py3-none-any.whl"
+
+[packages.wheels.hashes]
+sha256 = "ed21ea9b861247f7d18090a26bfbda8fb51d7a8a7b6f776157426ff2ccf26eff"
+
+[[packages]]
 name = "ruff"
 version = "0.17.8"
 
@@ -264,6 +297,17 @@ url = "https://files.pythonhosted.org/packages/78/5d/dea1523ad4c93242561f12253f1
 
 [packages.wheels.hashes]
 sha256 = "8113402adfdac5d658656755bc8c56f457d28a9396aa6668c97d14df7f6a46d2"
+
+[[packages]]
+name = "shiboken6"
+version = "6.12.1"
+
+[[packages.wheels]]
+name = "shiboken6-6.12.1-cp310-abi3-win_amd64.whl"
+url = "https://files.pythonhosted.org/packages/d7/6e/afda9ab9c5a148af65ac154815b1a857407e35c3b9a629bf08bceb308ff2/shiboken6-6.12.1-cp310-abi3-win_amd64.whl"
+
+[packages.wheels.hashes]
+sha256 = "2f1946526681a6b18c5cb9bc3dd40c30d1eb1e074d5ae092ab05ecdd9b50b8ff"
 
 [[packages]]
 name = "starlette"
