@@ -1,0 +1,16 @@
+# UX/UI
+Referencia MSN Messenger 6.2: interfaz compacta, celestes y degradados suaves, iconos de presencia, avatares, ventanas de conversación independientes. Mejoras modernas de usabilidad, escalado, accesibilidad y legibilidad. Recursos originales o licenciados, sin redistribuir recursos propietarios de Microsoft. QSS y recursos separados del comportamiento. UI español; código inglés.
+
+Ventanas: login (recordar sesión), registro por invitación, contactos (directorio, grupos plegables, contadores conectados/total, Sin agrupar), conversación independiente (historial, avatares, editor, formato, emoticones, zumbido, indicador escritura), perfil, recorte de avatar, configuración, gestión de grupos y administración local del servidor.
+
+## Matriz de disponibilidad
+| Estado | Recibe | Popup | Sonido | Quick Reply | Zumbido intrusivo |
+|---|---|---|---|---|---|
+| Online | Sí | Sí | Sí | Sí | Sí, sin tomar foco |
+| No disponible | Sí | No | No | No | No |
+| Ausente | Sí | Sí | No | Sí | No |
+| Desconectado | Pendiente servidor | No | No | No | No |
+
+Nunca tomar foco automáticamente. En No disponible mostrar motivo opcional (p.ej. Jugando Overwatch) y conservar mensajes sin leer. No reproducir zumbidos viejos al reconectar. Preferencias personales pueden silenciar más avisos, no anular No disponible. El popup admite respuesta escrita con clic explícito, usa el mismo servicio que chat y conserva borrador mientras se escribe. Valores iniciales revisables: opacidad 90%, 8 s, pausa al pasar mouse, máximo 3 popups, vista previa configurable. En pantalla completa no interrumpir: probar Windows; no prometer overlay sobre juegos exclusivos. Si no se puede mostrar sin interferir, usar aviso diferido/contador.
+
+Fondos privados en cliente; formato de mensajes visible a ambos con opciones permitidas y fallback de fuentes. No interpretar HTML arbitrario. Recordar geometría de ventanas, asegurar que sigan visibles al cambiar monitor. Cerrar ventana principal minimiza a bandeja; opción Salir cierra y desconecta. Arrastrar/soltar contactos debe ofrecer modo claro de agregar a otro grupo o mover sin borrar membresías involuntariamente. Diseñar mockups detallados al llegar a M4–M6.

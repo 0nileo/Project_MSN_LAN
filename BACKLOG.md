@@ -1,0 +1,2 @@
+# Product Backlog — fuera del MVP
+Chats grupales; transferencia de archivos; avatares animados; guiños/winks; búsqueda avanzada; edición/eliminación manual y exportación de mensajes; confirmaciones de lectura visibles; clientes macOS/Linux/web/móvil; llamadas de voz/video; acceso Internet; E2EE; temas intercambiables/marketplace; detección automática de inactividad. No implementar sin cambio de alcance aprobado.

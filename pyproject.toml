@@ -1,0 +1,26 @@
+# Entorno de referencia para pylock.toml en Windows x64
+# CPython 3.14.8 y pip 26.3.1 (versión requerida para reproducir M0.1).
+# Para reconstruir desde la raíz con una .venv limpia
+# .\.venv\Scripts\python.exe -m pip install pip==26.3.1
+# .\.venv\Scripts\python.exe -m pip install -r pylock.toml
+# Regenerar el bloqueo solo al actualizar dependencias.
+# .\.venv\Scripts\python.exe -m pip lock --only-binary=:all: --group dev -o pylock.toml
+
+[dependency-groups]
+runtime = ["fastapi~=0.168.2", "uvicorn~=0.58.0"]
+dev = [
+    { include-group = "runtime" },
+    "httpx~=0.29.0",
+    "pytest~=9.2.0",
+    "ruff~=0.17.8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
