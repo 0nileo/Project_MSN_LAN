@@ -4,6 +4,7 @@ import socket
 import subprocess
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,7 @@ from server.main import create_app
 
 
 @pytest.fixture
-def https_server(tmp_path):
+def tls_files(tmp_path):
     openssl = shutil.which("openssl") or r"C:\Program Files\Git\usr\bin\openssl.exe"
     if not Path(openssl).is_file():
         pytest.fail("OpenSSL required for temporary TLS certificates")
@@ -47,7 +48,26 @@ def https_server(tmp_path):
         check=True,
         capture_output=True,
     )
-    app = create_app(tmp_path / "auth.sqlite")
+    return cert, key
+
+
+@pytest.fixture
+def https_server(tmp_path, tls_files):
+    with serve_tls(tmp_path / "auth.sqlite", *tls_files) as url:
+        yield url, tls_files[0]
+
+
+@pytest.fixture
+def restartable_server(tmp_path, tls_files):
+    def start():
+        return serve_tls(tmp_path / "auth.sqlite", *tls_files)
+
+    return start
+
+
+@contextmanager
+def serve_tls(database, cert, key):
+    app = create_app(database)
     server = uvicorn.Server(
         uvicorn.Config(
             app,
@@ -78,7 +98,7 @@ def https_server(tmp_path):
             ):
                 time.sleep(0.01)
             assert server.started
-            yield url, cert
+            yield url
         finally:
             server.should_exit = True
             thread.join(5)
