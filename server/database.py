@@ -2,18 +2,20 @@ import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
 
+SCHEMA_VERSION = 5
+
 
 @contextmanager
 def connect(path: Path):
     with closing(sqlite3.connect(path)) as db:
         db.execute("PRAGMA foreign_keys = ON")
-        if db.execute("PRAGMA user_version").fetchone()[0] == 4:
+        if db.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION:
             yield db
             return
         with db:
             db.execute("BEGIN IMMEDIATE")
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version > 4:
+            if version > SCHEMA_VERSION:
                 raise RuntimeError("Unsupported database version")
             if version == 0:
                 db.execute(
@@ -71,4 +73,12 @@ def connect(path: Path):
                 )
                 db.execute("ALTER TABLE sessions ADD COLUMN reason TEXT")
                 db.execute("PRAGMA user_version = 4")
+            if version < 5:
+                db.execute(
+                    "ALTER TABLE messages ADD COLUMN is_read INTEGER NOT NULL "
+                    "DEFAULT 0 CHECK(is_read IN (0, 1))"
+                )
+                db.execute("CREATE INDEX message_page ON messages(conversation_id, id)")
+                db.execute("CREATE INDEX message_age ON messages(created_at)")
+                db.execute("PRAGMA user_version = 5")
         yield db

@@ -6,6 +6,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from server.auth_api import auth_router
+from server.history import NotParticipant
+from server.history_api import history_router
 from server.identity import RegistrationRejected, Unauthorized
 from server.realtime import realtime_router
 
@@ -13,7 +15,12 @@ from server.realtime import realtime_router
 def create_app(database: Path) -> FastAPI:
     app = FastAPI(title="Project MSN LAN")
     app.include_router(auth_router(database))
+    app.include_router(history_router(database))
     app.include_router(realtime_router(database))
+
+    @app.exception_handler(NotParticipant)
+    async def not_found(request: Request, exc: NotParticipant):
+        return JSONResponse({"detail": "not_found"}, status_code=404)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_input(request: Request, exc: RequestValidationError):

@@ -4,6 +4,7 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field
 
 from server.database import connect
+from server.history import cutoff
 from server.identity import current_login
 
 
@@ -52,6 +53,8 @@ def persist(
                WHERE sender_id = ? AND client_id = ?""",
             (pair[0], client_id),
         ).fetchone()
+        if row[1] <= cutoff():
+            raise MessageRejected("expired")
         if row[2:] != (conversation, message.text):
             raise MessageRejected("id_conflict")
         return {

@@ -4,6 +4,9 @@ Referencia MSN Messenger 6.2: interfaz compacta, celestes y degradados suaves, i
 Ventanas: login (recordar sesión), registro por invitación, contactos (directorio, grupos plegables, contadores conectados/total, Sin agrupar), conversación independiente (historial, avatares, editor, formato, emoticones, zumbido, indicador escritura), perfil, recorte de avatar, configuración, gestión de grupos y administración local del servidor.
 
 ## Matriz de disponibilidad
+
+El cliente confirma la lectura de cada mensaje entrante al mostrarlo en la zona visible de la conversación activa con foco. Volver a evaluar al activar la ventana, desplazar el historial o recibir contenido. Un chat minimizado, una pestaña inactiva o un popup por sí solos no descuentan mensajes del contador.
+
 | Estado | Recibe | Popup | Sonido | Quick Reply | Zumbido intrusivo |
 |---|---|---|---|---|---|
 | Online | Sí | Sí | Sí | Sí | Sí, sin tomar foco |
