@@ -9,6 +9,7 @@ from client.network import Network
 from client.profile import Profile
 from client.recovery import Recovery
 from client.views import Contacts, SignIn, avatar
+from client.windows import remember_geometry
 
 
 class Desktop(QObject):
@@ -18,6 +19,8 @@ class Desktop(QObject):
         self.credentials = credentials
         self.signin = SignIn()
         self.contacts = Contacts()
+        remember_geometry(settings, self.signin, "login")
+        remember_geometry(settings, self.contacts, "contacts")
         self.net = None
         self.token = ""
         self.recovery = None
@@ -177,6 +180,7 @@ class Desktop(QObject):
             login = data["login"]
             self.recovery = Recovery(login)
             self.contacts.title.setText(login)
+            self.signin.closing.emit()
             self.contacts.show()
             view.hide()
             view.setEnabled(True)
@@ -315,6 +319,7 @@ class Desktop(QObject):
     def chat_for(self, name):
         if name not in self.chats:
             chat = Chat(name)
+            remember_geometry(self.settings, chat, f"{self.recovery.login}/{name}")
             self.chats[name] = chat
             chat.send.clicked.connect(lambda: self.send_message(chat))
             chat.nudge.clicked.connect(lambda: self.signal_peer(chat, "nudge"))
@@ -445,7 +450,14 @@ class Desktop(QObject):
         if self.recovery:
             self.recovery.close()
             self.recovery = None
-        self.net.socket.close()
+        if self.net:
+            self.net.socket.close()
+
+    def shutdown(self):
+        self.signin.closing.emit()
+        self.contacts.closing.emit()
+        self.stop()
+        self.settings.sync()
 
     def reset(self, notice, forget=True):
         self.stop()

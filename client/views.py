@@ -67,6 +67,9 @@ class Shell(QWidget):
         self.title = label(title, "brand")
         header.addWidget(self.picture)
         header.addWidget(self.title, 1)
+        self.options = QPushButton("Menú")
+        self.options.hide()
+        header.addWidget(self.options)
         self.column.addLayout(header)
         self.notice = label("", "notice")
 
