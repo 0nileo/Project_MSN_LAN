@@ -127,6 +127,33 @@ class SignIn(Shell):
         self.invitation.clear()
 
 
+class ProfileDialog(QDialog):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setWindowTitle("Mi perfil")
+        self.setMinimumWidth(350)
+        self.account = label("", "hint")
+        self.display = QLineEdit()
+        self.display.setMaxLength(64)
+        self.message = QLineEdit()
+        self.message.setMaxLength(160)
+        self.message.setPlaceholderText("Opcional")
+        self.notice = label("", "notice")
+        self.save = QPushButton("Guardar perfil")
+        self.save.setObjectName("primary")
+        self.column = QVBoxLayout(self)
+        for item in (
+            self.account,
+            label("Nombre visible"),
+            self.display,
+            label("Mensaje personal"),
+            self.message,
+            self.notice,
+            self.save,
+        ):
+            self.column.addWidget(item)
+
+
 class PasswordDialog(QDialog):
     def __init__(self, parent):
         super().__init__(parent)
@@ -172,20 +199,24 @@ class Contacts(Shell):
         self.reason.hide()
         self.counter = label("", "hint")
         self.people = QListWidget()
+        self.profile = QPushButton("Mi perfil…")
+        self.personal = label("", "hint")
         self.password = QPushButton("Cambiar contraseña…")
         self.logout = QPushButton("Cerrar sesión")
         for item in [
+            self.personal,
             self.status,
             self.reason,
             self.counter,
             self.people,
             self.notice,
+            self.profile,
             self.password,
             self.logout,
         ]:
             self.column.addWidget(item)
 
-    def render(self, names, presence, counts):
+    def render(self, names, presence, counts, profiles):
         previous = self.people.currentItem()
         selected = previous.data(Qt.ItemDataRole.UserRole) if previous else None
         self.people.clear()
@@ -195,10 +226,15 @@ class Contacts(Shell):
             state = info.get("status", "offline")
             online += state != "offline"
             count = counts.get(name, 0)
-            text = name + (f"  ({count})" if count else "")
+            profile = profiles.get(name, {})
+            display = profile.get("display_name", name)
+            text = name if display == name else f"{display} ({name})"
+            text += f"  ({count})" if count else ""
             text += "  ·  " + STATES[state]
             if info.get("reason"):
                 text += " — " + info["reason"]
+            if profile.get("personal_message"):
+                text += "\n" + profile["personal_message"]
             item = QListWidgetItem(avatar(state), text, self.people)
             item.setData(Qt.ItemDataRole.UserRole, name)
             if name == selected:

@@ -2,7 +2,7 @@ import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 
 @contextmanager
@@ -90,4 +90,11 @@ def connect(path: Path):
                 )
                 db.execute("CREATE INDEX send_expiry ON expired_sends(expires_at)")
                 db.execute("PRAGMA user_version = 6")
+            if version < 7:
+                db.execute("ALTER TABLE users ADD COLUMN display_name TEXT")
+                db.execute(
+                    "ALTER TABLE users ADD COLUMN personal_message "
+                    "TEXT NOT NULL DEFAULT ''"
+                )
+                db.execute("PRAGMA user_version = 7")
         yield db

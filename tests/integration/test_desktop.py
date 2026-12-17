@@ -90,8 +90,15 @@ def test_desktop_registration_directory_and_logout(qtbot, tmp_path, https_server
     qtbot.waitUntil(lambda: alice.names == ["bob"] and bob.names == ["alice"])
     assert alice.contacts.people.count() == 1
     assert "bob" in alice.contacts.people.item(0).text()
+    bob.contacts.profile.click()
+    bob.profile.display.setText("Roberto")
+    bob.profile.message.setText("Un <b>mensaje</b> personal")
+    bob.profile.save.click()
+    qtbot.waitUntil(lambda: "Roberto (bob)" in alice.contacts.people.item(0).text())
+    assert "<b>mensaje</b>" in alice.contacts.people.item(0).text()
     alice.contacts.people.itemActivated.emit(alice.contacts.people.item(0))
     outgoing = alice.chats["bob"]
+    assert outgoing.title.text() == "Roberto"
     outgoing.input.setPlainText("<b>Prueba</b>\nSegunda línea")
     qtbot.keyClick(outgoing.input, Qt.Key.Key_Return)
     qtbot.waitUntil(lambda: bob.counts.get("alice") == 1)

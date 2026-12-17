@@ -8,7 +8,7 @@ from client.chat import Chat
 from client.network import Network
 from client.profile import Profile
 from client.recovery import Recovery
-from client.views import Contacts, PasswordDialog, SignIn, avatar
+from client.views import Contacts, PasswordDialog, ProfileDialog, SignIn, avatar
 from client.windows import remember_geometry
 
 
@@ -20,6 +20,10 @@ class Desktop(QObject):
         self.signin = SignIn()
         self.contacts = Contacts()
         self.password = PasswordDialog(self.contacts)
+        self.profile = ProfileDialog(self.contacts)
+        self.profiles = {}
+        self.contacts.profile.clicked.connect(self.edit_profile)
+        self.profile.save.clicked.connect(self.save_profile)
         self.changing_password = False
         self.contacts.password.clicked.connect(self.password.show)
         self.password.save.clicked.connect(self.change_password)
@@ -130,6 +134,30 @@ class Desktop(QObject):
         view.invitation.clear()
         self.net.request("/auth/register" if registering else "/auth/login", body=body)
 
+    def edit_profile(self):
+        login = self.recovery.login
+        profile = self.profiles.get(login, {})
+        self.profile.account.setText(f"Usuario · {login}")
+        self.profile.display.setText(profile.get("display_name", login))
+        self.profile.message.setText(profile.get("personal_message", ""))
+        self.profile.notice.clear()
+        self.profile.open()
+
+    def save_profile(self):
+        name = self.profile.display.text().strip()
+        if not name:
+            self.profile.notice.setText("Escribí un nombre visible.")
+            return
+        self.profile.save.setEnabled(False)
+        self.net.request(
+            "/profile",
+            self.token,
+            {
+                "display_name": name,
+                "personal_message": self.profile.message.text().strip(),
+            },
+        )
+
     def change_password(self):
         dialog = self.password
         if not self.heartbeat.isActive():
@@ -201,6 +229,11 @@ class Desktop(QObject):
         if path == "/auth/password":
             self.password_result(status, data)
             return
+        if path == "/profile":
+            self.profile.save.setEnabled(True)
+            if status not in (200, 401):
+                self.profile.notice.setText("No se pudo guardar el perfil.")
+                return
         if self.changing_password and status == 401:
             return
         if not self.contacts.isEnabled() and path != "/auth/logout":
@@ -260,8 +293,13 @@ class Desktop(QObject):
             view.setEnabled(True)
             view.notice.clear()
             self.open()
-        elif path == "/auth/directory":
-            self.names = data
+        elif path == "/profiles":
+            self.profiles = {profile["login"]: profile for profile in data}
+            self.names = [name for name in self.profiles if name != self.recovery.login]
+            self.render()
+        elif path == "/profile":
+            self.profiles[data["login"]] = data
+            self.profile.accept()
             self.render()
         elif path.endswith("/read"):
             name, ids = self.reading.pop(path)
@@ -321,7 +359,7 @@ class Desktop(QObject):
             self.contacts.picture.setPixmap(avatar(me["status"]).pixmap(50, 50))
             self.contacts.reason.setVisible(me["status"] == "busy")
             self.contacts.reason.setText(me.get("reason", ""))
-            self.net.request("/auth/directory", self.token)
+            self.net.request("/profiles", self.token)
             self.sync()
         elif kind == "session_ended" and not self.changing_password:
             self.reset("Tu sesión terminó o se inició en otro equipo.")
@@ -354,6 +392,9 @@ class Desktop(QObject):
                     "expired": "El envío venció.",
                 }.get(data["code"], "No se pudo completar el envío.")
             )
+        elif kind == "profile.updated":
+            self.profiles[data["login"]] = data
+            self.render()
         elif kind == "presence":
             name = data["login"]
             if data["status"] == "offline":
@@ -361,7 +402,7 @@ class Desktop(QObject):
             else:
                 self.presence[name] = data
                 if name not in self.names:
-                    self.net.request("/auth/directory", self.token)
+                    self.net.request("/profiles", self.token)
             self.render()
         elif kind in ("message", "message.persisted") and self.recovery.received(data):
             self.message(data)
@@ -395,6 +436,7 @@ class Desktop(QObject):
             chat = Chat(name)
             remember_geometry(self.settings, chat, f"{self.recovery.login}/{name}")
             self.chats[name] = chat
+            self.update_chat_title(name, chat)
             chat.send.clicked.connect(lambda: self.send_message(chat))
             chat.nudge.clicked.connect(lambda: self.signal_peer(chat, "nudge"))
             chat.input.textChanged.connect(lambda: self.typing(chat))
@@ -458,8 +500,20 @@ class Desktop(QObject):
             else:
                 chat.typing_pause.stop()
 
+    def update_chat_title(self, name, chat):
+        display = self.profiles.get(name, {}).get("display_name", name)
+        chat.title.setText(display)
+        chat.setWindowTitle(f"{display} ({name}) · MSN LAN")
+
     def render(self):
-        self.contacts.render(self.names, self.presence, self.counts)
+        if self.recovery:
+            login = self.recovery.login
+            own = self.profiles.get(login, {})
+            self.contacts.title.setText(own.get("display_name", login))
+            self.contacts.personal.setText(own.get("personal_message", ""))
+        for name, chat in self.chats.items():
+            self.update_chat_title(name, chat)
+        self.contacts.render(self.names, self.presence, self.counts, self.profiles)
 
     def change_status(self):
         status = self.contacts.status.currentData()
@@ -499,6 +553,7 @@ class Desktop(QObject):
         self.replace_network()
 
     def replace_network(self):
+        self.profile.save.setEnabled(True)
         old = self.net
         self.bind_network(old.profile)
         old.socket.abort()
@@ -514,6 +569,9 @@ class Desktop(QObject):
         self.net.request("/auth/logout", self.token, {})
 
     def stop(self):
+        self.profile.reject()
+        self.profiles.clear()
+        self.contacts.personal.clear()
         self.changing_password = False
         self.password.reject()
         self.password.setEnabled(True)

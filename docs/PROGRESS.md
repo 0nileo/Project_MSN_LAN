@@ -36,4 +36,5 @@
 ## M5 — Personalization en curso
 
 - [M5.1 — Cambio de contraseña](sprints/M5/M5.1_Report.md) implementado con renovación automática de sesión y conservación de los chats.
-- Pendientes perfil visible, avatares, grupos, formato y fondos. M6 a M8 sin iniciar. Sin autorización para push ni publicación.
+- [M5.2 — Perfil visible](sprints/M5/M5.2_Report.md) verificado con persistencia y actualización de contactos en vivo.
+- Pendientes avatares, grupos, formato y fondos. M6 a M8 sin iniciar. Sin autorización para push ni publicación.

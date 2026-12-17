@@ -34,9 +34,8 @@ def set_status(database: Path, token: str, state: Availability):
         update_status(db, token, state.status, state.reason)
 
 
-def realtime_router(database: Path) -> APIRouter:
+def realtime_router(database: Path, clients: dict[str, asyncio.Queue]) -> APIRouter:
     router = APIRouter()
-    clients: dict[str, asyncio.Queue] = {}
     states: dict[str, Availability] = {}
     limiter = NudgeLimiter()
     admission = asyncio.Lock()
