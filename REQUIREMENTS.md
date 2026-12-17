@@ -35,6 +35,6 @@
 
 ## Detalles de comportamiento preaprobados y revisables
 - Motivo de No disponible: hasta 100 caracteres, opcional, visible mientras el estado sea No disponible, último motivo reutilizable. No se convierte en un estado nuevo.
-- Estado Online tras login nuevo; reconexión recupera disponibilidad anterior si sesión sigue válida. Offline al perder última conexión activa. Definir sesiones múltiples en M1/M2.
+- Una sesión activa por cuenta. Un nuevo login válido revoca la sesión anterior y pone al usuario Online. El cliente desplazado recibe un aviso y vuelve al login. Un intento fallido no revoca la sesión. La reconexión con la sesión vigente conserva la disponibilidad anterior. Offline al perder la última conexión activa de la sesión vigente.
 - Retención: no devolver mensajes expirados aunque la limpieza física aún no se haya ejecutado. Los backups deben estar protegidos y la restauración volver a aplicar retención.
 - Confirmar criterios de rendimiento y hardware de referencia al implementar M8. Definir límites de imágenes descomprimidas para evitar agotamiento de memoria.
