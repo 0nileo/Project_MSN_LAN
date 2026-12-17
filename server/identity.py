@@ -23,6 +23,10 @@ class Unauthorized(Exception):
     pass
 
 
+class WrongPassword(Exception):
+    pass
+
+
 @dataclass(frozen=True)
 class Session:
     token: str = field(repr=False)
@@ -66,15 +70,56 @@ def sign_in(
 
     session = Session(secrets.token_urlsafe(32), int(time.time()) + lifetime)
     with db:
-        db.execute(
-            """INSERT INTO sessions(user_id, token_hash, expires_at) VALUES (?, ?, ?)
+        result = db.execute(
+            """INSERT INTO sessions(user_id, token_hash, expires_at)
+               SELECT id, ?, ? FROM users WHERE id = ? AND password_hash = ?
                ON CONFLICT(user_id) DO UPDATE SET
                    token_hash = excluded.token_hash,
                    expires_at = excluded.expires_at,
                    status = 'online', reason = NULL""",
-            (user[0], _digest(session.token), session.expires_at),
+            (_digest(session.token), session.expires_at, user[0], user[1]),
         )
+        if not result.rowcount:
+            raise Unauthorized
     return session
+
+
+def change_password(
+    db: sqlite3.Connection, token: str, current: str, new: str
+) -> Session:
+    digest = _digest(token)
+    user = db.execute(
+        """SELECT user_id, password_hash, expires_at FROM sessions
+           JOIN users ON users.id = sessions.user_id
+           WHERE token_hash = ? AND expires_at > ?""",
+        (digest, int(time.time())),
+    ).fetchone()
+    if not user:
+        raise Unauthorized
+    user_id, previous, expires_at = user
+    try:
+        with _hash_slot:
+            _hasher.verify(previous, current)
+            updated = _hasher.hash(new)
+    except VerifyMismatchError:
+        raise WrongPassword from None
+
+    replacement = Session(secrets.token_urlsafe(32), expires_at)
+    with db:
+        changed = db.execute(
+            "UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?",
+            (updated, user_id, previous),
+        )
+        if not changed.rowcount:
+            raise Unauthorized
+        rotated = db.execute(
+            """UPDATE sessions SET token_hash = ?
+               WHERE user_id = ? AND token_hash = ? AND expires_at > ?""",
+            (_digest(replacement.token), user_id, digest, int(time.time())),
+        )
+        if not rotated.rowcount:
+            raise Unauthorized
+    return replacement
 
 
 def current_login(db: sqlite3.Connection, token: str) -> str:

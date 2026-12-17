@@ -45,6 +45,38 @@ def sign_up(desktop, tmp_path, name, qtbot):
     )
 
 
+def test_password_rotation_keeps_chat_and_session(qtbot, tmp_path, https_server):
+    url, ca = https_server
+    profile = Profile("127.0.0.1", urlsplit(url).port, ca.read_text())
+    alice = make_desktop(tmp_path, qtbot, "alice", profile)
+    sign_up(alice, tmp_path, "alice", qtbot)
+    old = alice.token
+    recovery = alice.recovery
+    chat = alice.chat_for("bob")
+    chat.input.setPlainText("Borrador")
+    alice.contacts.password.click()
+    dialog = alice.password
+    for current in ("wrong", "test-password"):
+        dialog.current.setText(current)
+        dialog.new.setText("changed-password")
+        dialog.repeat.setText("changed-password")
+        dialog.save.click()
+        qtbot.waitUntil(lambda: not alice.changing_password)
+        assert not dialog.current.text() and not dialog.new.text()
+        if current == "wrong":
+            assert dialog.isVisible()
+            assert alice.token == old
+            assert alice.heartbeat.isActive()
+    qtbot.waitUntil(alice.heartbeat.isActive)
+    assert alice.token and alice.token != old
+    assert alice.recovery is recovery
+    assert alice.chats["bob"].input.toPlainText() == "Borrador"
+    assert not dialog.isVisible() and alice.contacts.isVisible()
+    alice.credentials.write.assert_called_with(profile, alice.token)
+    alice.contacts.logout.click()
+    qtbot.waitUntil(alice.signin.isVisible)
+
+
 def test_desktop_registration_directory_and_logout(qtbot, tmp_path, https_server):
     url, ca = https_server
     profile = Profile("127.0.0.1", urlsplit(url).port, ca.read_text())

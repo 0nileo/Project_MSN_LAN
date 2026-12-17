@@ -8,7 +8,7 @@ from client.chat import Chat
 from client.network import Network
 from client.profile import Profile
 from client.recovery import Recovery
-from client.views import Contacts, SignIn, avatar
+from client.views import Contacts, PasswordDialog, SignIn, avatar
 from client.windows import remember_geometry
 
 
@@ -19,6 +19,10 @@ class Desktop(QObject):
         self.credentials = credentials
         self.signin = SignIn()
         self.contacts = Contacts()
+        self.password = PasswordDialog(self.contacts)
+        self.changing_password = False
+        self.contacts.password.clicked.connect(self.password.show)
+        self.password.save.clicked.connect(self.change_password)
         remember_geometry(settings, self.signin, "login")
         remember_geometry(settings, self.contacts, "contacts")
         self.net = None
@@ -126,8 +130,78 @@ class Desktop(QObject):
         view.invitation.clear()
         self.net.request("/auth/register" if registering else "/auth/login", body=body)
 
+    def change_password(self):
+        dialog = self.password
+        if not self.heartbeat.isActive():
+            dialog.notice.setText("Esperá a recuperar la conexión.")
+            return
+        current = dialog.current.text()
+        new = dialog.new.text()
+        if not current or not new:
+            dialog.notice.setText("Completá los campos.")
+            return
+        if new != dialog.repeat.text():
+            dialog.notice.setText("Las contraseñas nuevas no coinciden.")
+            return
+        if current == new:
+            dialog.notice.setText("Elegí una contraseña distinta.")
+            return
+        dialog.clear()
+        dialog.setEnabled(False)
+        self.changing_password = True
+        self.contacts.logout.setEnabled(False)
+        self.net.request(
+            "/auth/password",
+            self.token,
+            {"current_password": current, "new_password": new},
+        )
+
+    def password_result(self, status, data):
+        self.changing_password = False
+        self.password.setEnabled(True)
+        self.contacts.logout.setEnabled(True)
+        if status == 401:
+            self.reset("La sesión venció. Volvé a ingresar.")
+            return
+        if status != 200:
+            message = {
+                403: "La contraseña actual es incorrecta.",
+                429: "Demasiados intentos. Esperá un minuto.",
+                422: "Revisá los campos ingresados.",
+            }.get(status, "No se pudo confirmar el cambio. Verificá la conexión.")
+            self.password.notice.setText(message)
+            if not self.password.isVisible():
+                self.contacts.notice.setText(message)
+            if status == 0 or status >= 500:
+                self.reset(
+                    "No se pudo confirmar el cambio. Volvé a iniciar sesión.",
+                    forget=True,
+                )
+            elif not self.net.socket.isValid():
+                self.reconnect()
+            return
+        self.token = data["token"]
+        self.password.accept()
+        self.contacts.notice.setText("Contraseña actualizada.")
+        if self.signin.remember.isChecked():
+            try:
+                self.credentials.write(self.net.profile, self.token)
+            except OSError:
+                self.contacts.notice.setText(
+                    "Contraseña actualizada. Windows no pudo guardar la nueva sesión."
+                )
+        self.heartbeat.stop()
+        self.reading.clear()
+        self.replace_network()
+        self.open()
+
     def completed(self, path, status, data):
         if self.sender() is not self.net:
+            return
+        if path == "/auth/password":
+            self.password_result(status, data)
+            return
+        if self.changing_password and status == 401:
             return
         if not self.contacts.isEnabled() and path != "/auth/logout":
             return
@@ -249,7 +323,7 @@ class Desktop(QObject):
             self.contacts.reason.setText(me.get("reason", ""))
             self.net.request("/auth/directory", self.token)
             self.sync()
-        elif kind == "session_ended":
+        elif kind == "session_ended" and not self.changing_password:
             self.reset("Tu sesión terminó o se inició en otro equipo.")
         elif kind == "pong":
             self.recovery.pong(data["request_id"])
@@ -406,7 +480,7 @@ class Desktop(QObject):
             self.reconnect()
 
     def disconnected(self, code):
-        if self.sender() is not self.net or not self.recovery:
+        if self.sender() is not self.net or not self.recovery or self.changing_password:
             return
         if code == 4001:
             self.reset("Sesión reemplazada. Volvé a ingresar.")
@@ -414,7 +488,7 @@ class Desktop(QObject):
             self.reconnect()
 
     def reconnect(self):
-        if not self.recovery or self.retry.isActive():
+        if not self.recovery or self.retry.isActive() or self.changing_password:
             return
         self.heartbeat.stop()
         self.reading.clear()
@@ -422,6 +496,9 @@ class Desktop(QObject):
         for chat in self.chats.values():
             chat.notice.setText("Sin conexión. Reintentando…")
         self.retry.start(self.recovery.disconnected())
+        self.replace_network()
+
+    def replace_network(self):
         old = self.net
         self.bind_network(old.profile)
         old.socket.abort()
@@ -437,6 +514,10 @@ class Desktop(QObject):
         self.net.request("/auth/logout", self.token, {})
 
     def stop(self):
+        self.changing_password = False
+        self.password.reject()
+        self.password.setEnabled(True)
+        self.contacts.logout.setEnabled(True)
         self.heartbeat.stop()
         self.retry.stop()
         for chat in self.chats.values():
@@ -467,9 +548,7 @@ class Desktop(QObject):
             except OSError:
                 notice += " No se pudo limpiar la sesión de Windows."
         self.token = ""
-        old = self.net
-        self.bind_network(old.profile)
-        old.deleteLater()
+        self.replace_network()
         self.names.clear()
         self.presence.clear()
         self.counts.clear()

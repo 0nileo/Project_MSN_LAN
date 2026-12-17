@@ -10,7 +10,15 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from server.database import connect
-from server.identity import current_login, directory, register, sign_in, sign_out
+from server.identity import (
+    WrongPassword,
+    change_password,
+    current_login,
+    directory,
+    register,
+    sign_in,
+    sign_out,
+)
 
 
 class Credentials(BaseModel):
@@ -25,6 +33,12 @@ class Registration(Credentials):
 
 class Login(Credentials):
     remember: bool = False
+
+
+class PasswordChange(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    current_password: SecretStr = Field(min_length=1, max_length=256)
+    new_password: SecretStr = Field(min_length=1, max_length=256)
 
 
 Bearer = Annotated[HTTPAuthorizationCredentials, Depends(HTTPBearer())]
@@ -74,6 +88,23 @@ def auth_router(database: Path) -> APIRouter:
                 body.password.get_secret_value(),
                 lifetime=remembered if body.remember else lifetime,
             )
+        response.headers["Cache-Control"] = "no-store"
+        return {"token": session.token, "expires_at": session.expires_at}
+
+    @router.post("/password", dependencies=[Depends(throttle)])
+    def password(auth: Bearer, body: PasswordChange, response: Response):
+        if body.new_password == body.current_password:
+            raise HTTPException(422, "unchanged_password")
+        try:
+            with connect(database) as db:
+                session = change_password(
+                    db,
+                    auth.credentials,
+                    body.current_password.get_secret_value(),
+                    body.new_password.get_secret_value(),
+                )
+        except WrongPassword:
+            raise HTTPException(403, "wrong_password") from None
         response.headers["Cache-Control"] = "no-store"
         return {"token": session.token, "expires_at": session.expires_at}
 

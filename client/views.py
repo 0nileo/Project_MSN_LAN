@@ -3,6 +3,7 @@ from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QDialog,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -126,6 +127,38 @@ class SignIn(Shell):
         self.invitation.clear()
 
 
+class PasswordDialog(QDialog):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setWindowTitle("Cambiar contraseña")
+        self.setWindowModality(Qt.WindowModality.ApplicationModal)
+        self.setMinimumWidth(340)
+        column = QVBoxLayout(self)
+        self.current = QLineEdit()
+        self.new = QLineEdit()
+        self.repeat = QLineEdit()
+        for title, field in (
+            ("Contraseña actual", self.current),
+            ("Nueva contraseña", self.new),
+            ("Repetir nueva contraseña", self.repeat),
+        ):
+            field.setEchoMode(QLineEdit.EchoMode.Password)
+            field.setMaxLength(256)
+            column.addWidget(label(title))
+            column.addWidget(field)
+        self.notice = label("", "notice")
+        self.save = QPushButton("Guardar y continuar")
+        self.save.setObjectName("primary")
+        column.addWidget(self.notice)
+        column.addWidget(self.save)
+        self.finished.connect(self.clear)
+
+    def clear(self):
+        for field in (self.current, self.new, self.repeat):
+            field.clear()
+        self.notice.clear()
+
+
 class Contacts(Shell):
     def __init__(self):
         super().__init__("Contactos")
@@ -139,6 +172,7 @@ class Contacts(Shell):
         self.reason.hide()
         self.counter = label("", "hint")
         self.people = QListWidget()
+        self.password = QPushButton("Cambiar contraseña…")
         self.logout = QPushButton("Cerrar sesión")
         for item in [
             self.status,
@@ -146,6 +180,7 @@ class Contacts(Shell):
             self.counter,
             self.people,
             self.notice,
+            self.password,
             self.logout,
         ]:
             self.column.addWidget(item)

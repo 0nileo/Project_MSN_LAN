@@ -34,6 +34,7 @@
 | RNF-10 | Modularidad, testabilidad, separación de UI/red/lógica, configuración externa, Ruff y Pytest, decisiones justificadas. |
 
 ## Detalles de comportamiento preaprobados y revisables
+- RF-02. Para cambiar la contraseña se exige la actual y una sesión vigente. El cambio exitoso reemplaza el token de forma atómica y mantiene al usuario conectado con su disponibilidad y preferencia de recordar sesión. El token anterior deja de ser válido. Un rechazo por contraseña incorrecta no afecta a la sesión vigente.
 - Primera conexión del cliente por archivo importable entregado por el administrador por un medio de confianza. Incluye dirección LAN, puerto y certificado público de la CA. No distribuir claves privadas ni credenciales. La configuración de confianza se limita al cliente.
 - RF-07. Descontar del contador privado únicamente mensajes recibidos que se muestran en la zona visible del chat activo con foco. Recibir, sincronizar, abrir en segundo plano o ver un popup no implica lectura. El remitente no recibe confirmaciones de lectura.
 - Motivo de No disponible: hasta 100 caracteres, opcional, visible mientras el estado sea No disponible, último motivo reutilizable. No se convierte en un estado nuevo.

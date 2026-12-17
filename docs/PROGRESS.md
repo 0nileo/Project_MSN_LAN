@@ -32,4 +32,8 @@
 - [M4.2 — Acceso y contactos](sprints/M4/M4.2_Report.md) implementada con dos clientes Qt de prueba.
 - [M4.3 — Conversaciones](sprints/M4/M4.3_Report.md) probadas en ambos sentidos.
 - [M4.4 — Integración con Windows](sprints/M4/M4.4_Report.md) completa la aceptación local automatizada de M4. La interacción real con la bandeja, las credenciales, el inicio de sesión de Windows y dos PCs queda pendiente de verificación manual.
-- M5 a M8 sin iniciar. El cambio de contraseña de RF-02 requiere definir cómo reemplazar o cerrar la sesión vigente. Sin autorización para push ni publicación.
+
+## M5 — Personalization en curso
+
+- [M5.1 — Cambio de contraseña](sprints/M5/M5.1_Report.md) implementado con renovación automática de sesión y conservación de los chats.
+- Pendientes perfil visible, avatares, grupos, formato y fondos. M6 a M8 sin iniciar. Sin autorización para push ni publicación.
