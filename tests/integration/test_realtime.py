@@ -1,0 +1,69 @@
+import json
+import ssl
+
+import httpx
+import pytest
+from websockets.exceptions import ConnectionClosedError, InvalidStatus
+from websockets.sync.client import connect as ws_connect
+
+from server.database import connect
+from server.invitations import issue_invitation
+
+
+def receive(socket):
+    frame = json.loads(socket.recv(timeout=4))
+    assert frame["version"] == 1 and frame["id"]
+    return frame
+
+
+def test_verified_wss_and_live_revocation(tmp_path, https_server):
+    url, cert = https_server
+    context = ssl.create_default_context(cafile=str(cert))
+    endpoint = url.replace("https:", "wss:") + "/ws"
+
+    def open_socket(token):
+        return ws_connect(
+            endpoint,
+            ssl=context,
+            additional_headers={"Authorization": f"Bearer {token}"},
+            proxy=None,
+            open_timeout=4,
+            close_timeout=2,
+        )
+
+    with pytest.raises(ssl.SSLCertVerificationError):
+        ws_connect(endpoint, proxy=None)
+    with pytest.raises(InvalidStatus) as rejected:
+        open_socket("invalid")
+    assert rejected.value.response.status_code == 403
+    with httpx.Client(base_url=url, verify=context, trust_env=False) as client:
+        tokens = {}
+        for name in ("alice", "bob"):
+            with connect(tmp_path / "auth.sqlite") as db:
+                code = issue_invitation(db)
+            body = {"login": name, "password": "test-password"}
+            data = {**body, "invitation": code}
+            assert client.post("/auth/register", json=data).status_code == 201
+            tokens[name] = client.post("/auth/login", json=body).json()["token"]
+        with open_socket(tokens["alice"]) as alice, open_socket(tokens["bob"]) as bob:
+            assert receive(alice)["payload"] == {"login": "alice"}
+            assert receive(bob)["payload"] == {"login": "bob"}
+            alice.send("invalid")
+            assert receive(alice)["payload"]["code"] == "invalid_command"
+            assert client.post("/auth/login", json=body).status_code == 200
+            assert receive(bob)["type"] == "session_ended"
+            with pytest.raises(ConnectionClosedError) as closed:
+                bob.recv(timeout=4)
+            assert closed.value.rcvd.code == 4001
+            with pytest.raises(InvalidStatus):
+                open_socket(tokens["bob"])
+            alice.send(
+                json.dumps({"version": 1, "id": "1", "type": "ping", "payload": {}})
+            )
+            assert receive(alice)["type"] == "pong"
+            auth = {"Authorization": "Bearer " + tokens["alice"]}
+            assert client.post("/auth/logout", headers=auth).status_code == 204
+            assert receive(alice)["type"] == "session_ended"
+            with pytest.raises(ConnectionClosedError) as logged_out:
+                alice.recv(timeout=4)
+            assert logged_out.value.rcvd.code == 4001

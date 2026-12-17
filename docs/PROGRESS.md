@@ -14,4 +14,6 @@
 - [M1.2 — Sesión única](sprints/M1/M1.2_Report.md) implementada en el servicio de identidad. Migración, registro, Argon2id, reemplazo y expiración verificados con SQLite.
 - [M1.3 — API de identidad y TLS](sprints/M1/M1.3_Report.md) completa la aceptación local de M1. Dos cuentas, autorización, sesiones e invitaciones verificadas por HTTPS. 11 pruebas exitosas y una advertencia conocida.
 
-M2 pendiente de elegir el soporte WebSocket para Uvicorn. Ni `websockets` ni `wsproto` figuran en el bloqueo. M3 a M8 sin iniciar. Sin autorización para push ni publicación.
+## M2 — Real-time en curso
+
+[M2.1 — WSS autenticado](sprints/M2/M2.1_Report.md) verificado con dos clientes reales. Pendientes mensajería, presencia, escritura y zumbidos. M3 a M8 sin iniciar. Sin autorización para push ni publicación.

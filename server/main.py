@@ -7,11 +7,13 @@ from fastapi.responses import JSONResponse
 
 from server.auth_api import auth_router
 from server.identity import RegistrationRejected, Unauthorized
+from server.realtime import realtime_router
 
 
 def create_app(database: Path) -> FastAPI:
     app = FastAPI(title="Project MSN LAN")
     app.include_router(auth_router(database))
+    app.include_router(realtime_router(database))
 
     @app.exception_handler(RequestValidationError)
     async def invalid_input(request: Request, exc: RequestValidationError):
