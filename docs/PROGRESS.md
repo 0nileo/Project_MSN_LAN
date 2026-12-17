@@ -8,10 +8,10 @@
 
 [Cambio de metodología](sprints/M0/Workflow_Report.md) aplicado. Los cierres técnicos habilitan commits locales y avance autónomo según AGENTS.md.
 
-## M1 — Identity en curso
+## M1 — Identity
 
 - [M1.1 — Migración SQLite e invitaciones locales](sprints/M1/M1.1_Report.md) completada. Seis pruebas exitosas con una advertencia conocida. Ruff sin errores.
 - [M1.2 — Sesión única](sprints/M1/M1.2_Report.md) implementada en el servicio de identidad. Migración, registro, Argon2id, reemplazo y expiración verificados con SQLite.
-- Pendientes los contratos HTTP, permisos, límites de intentos y TLS. La aceptación integral de M1 sigue abierta.
+- [M1.3 — API de identidad y TLS](sprints/M1/M1.3_Report.md) completa la aceptación local de M1. Dos cuentas, autorización, sesiones e invitaciones verificadas por HTTPS. 11 pruebas exitosas y una advertencia conocida.
 
-M2 a M8 sin iniciar. Sin autorización para push ni publicación.
+M2 pendiente de elegir el soporte WebSocket para Uvicorn. Ni `websockets` ni `wsproto` figuran en el bloqueo. M3 a M8 sin iniciar. Sin autorización para push ni publicación.

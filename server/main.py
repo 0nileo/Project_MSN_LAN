@@ -1,8 +1,39 @@
-from fastapi import FastAPI
+import os
+from pathlib import Path
 
-app = FastAPI(title="Project MSN LAN")
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+from server.auth_api import auth_router
+from server.identity import RegistrationRejected, Unauthorized
 
 
-@app.get("/health")
-async def health() -> dict[str, str]:
-    return {"status": "ok"}
+def create_app(database: Path) -> FastAPI:
+    app = FastAPI(title="Project MSN LAN")
+    app.include_router(auth_router(database))
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_input(request: Request, exc: RequestValidationError):
+        return JSONResponse({"detail": "invalid_request"}, status_code=422)
+
+    @app.exception_handler(Unauthorized)
+    async def unauthorized(request: Request, exc: Unauthorized):
+        return JSONResponse(
+            {"detail": "unauthorized"},
+            status_code=401,
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    @app.exception_handler(RegistrationRejected)
+    async def rejected(request: Request, exc: RegistrationRejected):
+        return JSONResponse({"detail": "registration_rejected"}, status_code=400)
+
+    @app.get("/health")
+    async def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    return app
+
+
+app = create_app(Path(os.getenv("MSN_DATABASE", "data/server.sqlite")))
