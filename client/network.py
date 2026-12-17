@@ -12,6 +12,7 @@ class Network(QObject):
     received = Signal(dict)
     disconnected = Signal(int)
     tls_failed = Signal()
+    transport_error = Signal()
 
     def __init__(self, profile: Profile, parent=None):
         super().__init__(parent)
@@ -25,8 +26,12 @@ class Network(QObject):
         self.socket.setMaxAllowedIncomingMessageSize(1024 * 1024)
         self.socket.textMessageReceived.connect(self._receive)
         self.socket.disconnected.connect(self._disconnected)
+        self.socket.errorOccurred.connect(self._error)
         self.socket.sslErrors.connect(self._tls_error)
         self.http.sslErrors.connect(self._tls_error)
+
+    def _error(self, *_):
+        self.transport_error.emit()
 
     def _tls_error(self, *_):
         self.tls_failed.emit()

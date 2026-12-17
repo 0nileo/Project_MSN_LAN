@@ -1,0 +1,168 @@
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+STATES = {
+    "online": "Online",
+    "away": "Ausente",
+    "busy": "No disponible",
+    "offline": "Desconectado",
+}
+COLORS = {
+    "online": "#279542",
+    "away": "#db8613",
+    "busy": "#cc424d",
+    "offline": "#8297ac",
+}
+
+
+def avatar(status="online") -> QIcon:
+    image = QPixmap(64, 64)
+    image.fill(Qt.GlobalColor.transparent)
+    with QPainter(image) as painter:
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor("#ffffff"))
+        painter.drawEllipse(2, 2, 60, 60)
+        painter.setBrush(QColor(COLORS[status]))
+        painter.drawRoundedRect(12, 34, 40, 21, 10, 10)
+        painter.drawEllipse(20, 8, 24, 24)
+    return QIcon(image)
+
+
+def label(text="", name=""):
+    view = QLabel(text)
+    view.setTextFormat(Qt.TextFormat.PlainText)
+    view.setObjectName(name)
+    view.setWordWrap(True)
+    return view
+
+
+class Shell(QWidget):
+    closing = Signal()
+
+    def __init__(self, title):
+        super().__init__()
+        self.setWindowTitle(title + " · MSN LAN")
+        self.setWindowIcon(avatar())
+        self.setObjectName("shell")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        self.column = QVBoxLayout(self)
+        self.column.setContentsMargins(18, 18, 18, 16)
+        self.column.setSpacing(9)
+        header = QHBoxLayout()
+        self.picture = label()
+        self.picture.setPixmap(avatar().pixmap(50, 50))
+        self.title = label(title, "brand")
+        header.addWidget(self.picture)
+        header.addWidget(self.title, 1)
+        self.column.addLayout(header)
+        self.notice = label("", "notice")
+
+    def closeEvent(self, event):
+        self.closing.emit()
+        super().closeEvent(event)
+
+
+class SignIn(Shell):
+    def __init__(self):
+        super().__init__("MSN LAN")
+        self.setMinimumWidth(340)
+        self.resize(360, 450)
+        self.server = label("Importá el archivo de conexión para empezar.", "hint")
+        self.choose = QPushButton("Importar conexión…")
+        self.name = QLineEdit()
+        self.name.setMaxLength(64)
+        self.password = QLineEdit()
+        self.password.setMaxLength(256)
+        self.password.setEchoMode(QLineEdit.EchoMode.Password)
+        self.invitation = QLineEdit()
+        self.invitation.setPlaceholderText("Código de invitación")
+        self.invitation.setEchoMode(QLineEdit.EchoMode.Password)
+        self.remember = QCheckBox("Recordar sesión en este equipo")
+        self.submit = QPushButton("Iniciar sesión")
+        self.submit.setObjectName("primary")
+        self.toggle = QPushButton("Crear una cuenta")
+        self.toggle.setCheckable(True)
+        self.toggle.toggled.connect(self.registration)
+        self.password.returnPressed.connect(self.submit.click)
+        self.invitation.returnPressed.connect(self.submit.click)
+        for item in [
+            self.server,
+            self.choose,
+            label("Usuario"),
+            self.name,
+            label("Contraseña"),
+            self.password,
+            self.invitation,
+            self.remember,
+            self.notice,
+            self.submit,
+            self.toggle,
+        ]:
+            self.column.addWidget(item)
+        self.registration(False)
+
+    def registration(self, enabled):
+        self.invitation.setVisible(enabled)
+        self.remember.setVisible(not enabled)
+        self.submit.setText("Registrarme" if enabled else "Iniciar sesión")
+        self.toggle.setText("Volver al inicio" if enabled else "Crear una cuenta")
+        self.notice.clear()
+        self.invitation.clear()
+
+
+class Contacts(Shell):
+    def __init__(self):
+        super().__init__("Contactos")
+        self.resize(340, 500)
+        self.status = QComboBox()
+        for state in ("online", "away", "busy"):
+            self.status.addItem(avatar(state), STATES[state], state)
+        self.reason = QLineEdit()
+        self.reason.setPlaceholderText("Motivo opcional · Enter para aplicar")
+        self.reason.setMaxLength(100)
+        self.reason.hide()
+        self.counter = label("", "hint")
+        self.people = QListWidget()
+        self.logout = QPushButton("Cerrar sesión")
+        for item in [
+            self.status,
+            self.reason,
+            self.counter,
+            self.people,
+            self.notice,
+            self.logout,
+        ]:
+            self.column.addWidget(item)
+
+    def render(self, names, presence, counts):
+        previous = self.people.currentItem()
+        selected = previous.data(Qt.ItemDataRole.UserRole) if previous else None
+        self.people.clear()
+        online = 0
+        for name in sorted(names, key=lambda n: (n not in presence, n)):
+            info = presence.get(name, {})
+            state = info.get("status", "offline")
+            online += state != "offline"
+            count = counts.get(name, 0)
+            text = name + (f"  ({count})" if count else "")
+            text += "  ·  " + STATES[state]
+            if info.get("reason"):
+                text += " — " + info["reason"]
+            item = QListWidgetItem(avatar(state), text, self.people)
+            item.setData(Qt.ItemDataRole.UserRole, name)
+            if name == selected:
+                self.people.setCurrentItem(item)
+        self.counter.setText(f"Contactos   {online} de {len(names)} conectados")

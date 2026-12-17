@@ -1,0 +1,71 @@
+from pathlib import Path
+from unittest.mock import Mock
+from urllib.parse import urlsplit
+
+from PySide6.QtCore import QSettings
+
+from client.credentials import Credentials
+from client.desktop import Desktop
+from client.profile import Profile
+from server.database import connect
+from server.invitations import issue_invitation
+
+
+def make_desktop(tmp_path, qtbot, name, profile):
+    settings = QSettings(str(tmp_path / f"{name}.ini"), QSettings.Format.IniFormat)
+    store = Mock(spec=Credentials)
+    store.read.return_value = ""
+    store.target = Credentials.target
+    desktop = Desktop(settings, store)
+    qtbot.addWidget(desktop.signin)
+    qtbot.addWidget(desktop.contacts)
+    desktop.start()
+    desktop.use_profile(profile)
+    return desktop
+
+
+def sign_up(desktop, tmp_path, name, qtbot):
+    view = desktop.signin
+    with connect(tmp_path / "auth.sqlite") as db:
+        code = issue_invitation(db)
+    view.toggle.click()
+    view.name.setText(name)
+    view.password.setText("test-password")
+    view.invitation.setText(code)
+    view.submit.click()
+    qtbot.waitUntil(lambda: not view.toggle.isChecked(), timeout=6000)
+    view.password.setText("test-password")
+    view.remember.setChecked(True)
+    view.submit.click()
+    qtbot.waitUntil(desktop.heartbeat.isActive, timeout=6000)
+    assert desktop.contacts.isVisible()
+    assert not view.password.text()
+    desktop.credentials.write.assert_called_once_with(
+        desktop.net.profile, desktop.token
+    )
+
+
+def test_desktop_registration_directory_and_logout(qtbot, tmp_path, https_server):
+    url, ca = https_server
+    profile = Profile("127.0.0.1", urlsplit(url).port, ca.read_text())
+    alice = make_desktop(tmp_path, qtbot, "alice", profile)
+    bob = make_desktop(tmp_path, qtbot, "bob", profile)
+    stylesheet = Path("client/theme.qss").read_text(encoding="utf-8")
+    alice.signin.setStyleSheet(stylesheet)
+    alice.contacts.setStyleSheet(stylesheet)
+    sign_up(alice, tmp_path, "alice", qtbot)
+    sign_up(bob, tmp_path, "bob", qtbot)
+    qtbot.waitUntil(lambda: alice.names == ["bob"] and bob.names == ["alice"])
+    assert alice.contacts.people.count() == 1
+    assert "bob" in alice.contacts.people.item(0).text()
+    alice.credentials.read.return_value = alice.token
+    alice.stop()
+    alice.contacts.hide()
+    alice.use_profile(profile)
+    qtbot.waitUntil(alice.heartbeat.isActive)
+    assert alice.recovery.login == "alice"
+    for user in (bob, alice):
+        user.contacts.logout.click()
+        qtbot.waitUntil(user.signin.isVisible)
+        assert not user.token
+        user.credentials.forget.assert_called_once_with(profile)

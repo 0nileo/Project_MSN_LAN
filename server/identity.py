@@ -106,6 +106,16 @@ def update_status(
             raise Unauthorized
 
 
+def directory(db: sqlite3.Connection, token: str) -> list[str]:
+    login = current_login(db, token)
+    return [
+        row[0]
+        for row in db.execute(
+            "SELECT login FROM users WHERE login != ? ORDER BY login", (login,)
+        )
+    ]
+
+
 def sign_out(db: sqlite3.Connection, token: str) -> None:
     with db:
         result = db.execute(

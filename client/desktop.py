@@ -1,0 +1,320 @@
+from pathlib import Path
+from uuid import uuid4
+
+from PySide6.QtCore import QObject, QTimer
+from PySide6.QtWidgets import QFileDialog, QMessageBox
+
+from client.network import Network
+from client.profile import Profile
+from client.recovery import Recovery
+from client.views import Contacts, SignIn, avatar
+
+
+class Desktop(QObject):
+    def __init__(self, settings, credentials):
+        super().__init__()
+        self.settings = settings
+        self.credentials = credentials
+        self.signin = SignIn()
+        self.contacts = Contacts()
+        self.net = None
+        self.token = ""
+        self.recovery = None
+        self.names = []
+        self.presence = {}
+        self.counts = {}
+        self.retry = QTimer(self, singleShot=True)
+        self.retry.timeout.connect(self.open)
+        self.heartbeat = QTimer(self, interval=20000)
+        self.heartbeat.timeout.connect(self.ping)
+        self.signin.choose.clicked.connect(self.choose)
+        self.signin.submit.clicked.connect(self.submit)
+        self.contacts.logout.clicked.connect(self.logout)
+        self.contacts.status.activated.connect(self.change_status)
+        self.contacts.reason.returnPressed.connect(self.change_status)
+
+    def start(self):
+        self.signin.show()
+        path = self.settings.value("connection", "")
+        if path:
+            try:
+                profile = Profile.read(Path(path))
+                if self.settings.value("target") == self.credentials.target(profile):
+                    self.use_profile(profile)
+                    return
+            except ValueError, OSError:
+                pass
+            self.signin.notice.setText(
+                "Volvé a importar la conexión y verificá su huella."
+            )
+
+    def choose(self):
+        path, _ = QFileDialog.getOpenFileName(
+            self.signin, "Importar conexión", "", "Perfil LAN (*.json)"
+        )
+        if not path:
+            return
+        try:
+            profile = Profile.read(Path(path))
+        except OSError, ValueError:
+            self.signin.notice.setText("No se pudo leer el perfil de conexión.")
+            return
+        answer = QMessageBox.question(
+            self.signin,
+            "Verificar servidor",
+            f"{profile.host}:{profile.port}\n\n"
+            f"Huella SHA-256\n{profile.fingerprint}\n\n"
+            "¿Coincide con la que te dio el administrador por otro medio?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            self.settings.setValue("connection", path)
+            self.settings.setValue("target", self.credentials.target(profile))
+            self.use_profile(profile)
+
+    def use_profile(self, profile):
+        if self.net:
+            self.net.deleteLater()
+        self.bind_network(profile)
+        self.signin.server.setText(f"Servidor LAN  ·  {profile.host}:{profile.port}")
+        self.signin.notice.clear()
+        try:
+            self.token = self.credentials.read(profile)
+        except OSError, ValueError:
+            self.signin.notice.setText("No se pudo consultar el almacén de Windows.")
+            return
+        if self.token:
+            self.signin.remember.setChecked(True)
+            self.signin.setEnabled(False)
+            self.net.request("/auth/me", self.token)
+
+    def bind_network(self, profile):
+        self.net = Network(profile, self)
+        self.net.completed.connect(self.completed)
+        self.net.received.connect(self.event_received)
+        self.net.disconnected.connect(self.disconnected)
+        self.net.transport_error.connect(self.reconnect)
+        self.net.tls_failed.connect(self.tls_failed)
+
+    def submit(self):
+        view = self.signin
+        if not self.net:
+            view.notice.setText("Primero importá la conexión.")
+            return
+        body = {"login": view.name.text().strip(), "password": view.password.text()}
+        registering = view.toggle.isChecked()
+        if registering:
+            body["invitation"] = view.invitation.text().strip()
+        if not all(body.values()):
+            view.notice.setText("Completá los campos.")
+            return
+        if not registering:
+            body["remember"] = view.remember.isChecked()
+        view.notice.setText("Conectando…")
+        view.setEnabled(False)
+        view.password.clear()
+        view.invitation.clear()
+        self.net.request("/auth/register" if registering else "/auth/login", body=body)
+
+    def completed(self, path, status, data):
+        if self.sender() is not self.net:
+            return
+        if not self.contacts.isEnabled() and path != "/auth/logout":
+            return
+        view = self.signin
+        if path == "/auth/logout":
+            self.reset(
+                "Sesión cerrada."
+                if status in (204, 401)
+                else "Sesión local cerrada. No se pudo confirmar la revocación."
+            )
+            return
+        if not 200 <= status < 300:
+            if status == 401 and self.token:
+                self.reset("Tu sesión terminó. Volvé a ingresar.")
+                return
+            if self.recovery:
+                self.reconnect()
+                return
+            view.setEnabled(True)
+            self.token = ""
+            view.notice.setText(
+                {
+                    400: "Revisá el usuario y la invitación.",
+                    401: "Usuario o contraseña incorrectos.",
+                    422: "Revisá los campos ingresados.",
+                    429: "Demasiados intentos. Esperá un minuto.",
+                }.get(
+                    status,
+                    "No se pudo conectar. Revisá la conexión y el certificado.",
+                )
+            )
+            return
+        if path == "/auth/register":
+            view.setEnabled(True)
+            view.toggle.setChecked(False)
+            view.notice.setText("Cuenta creada. Iniciá sesión.")
+        elif path == "/auth/login":
+            self.token = data["token"]
+            try:
+                if view.remember.isChecked():
+                    self.credentials.write(self.net.profile, self.token)
+                else:
+                    self.credentials.forget(self.net.profile)
+            except OSError:
+                self.contacts.notice.setText(
+                    "Windows no pudo actualizar la sesión guardada."
+                )
+            self.net.request("/auth/me", self.token)
+        elif path == "/auth/me":
+            login = data["login"]
+            self.recovery = Recovery(login)
+            self.contacts.title.setText(login)
+            self.contacts.show()
+            view.hide()
+            view.setEnabled(True)
+            view.notice.clear()
+            self.open()
+        elif path == "/auth/directory":
+            self.names = data
+            self.render()
+        elif path.startswith("/sync?"):
+            for message in self.recovery.synchronize(data):
+                self.message(message)
+            if data["has_more"]:
+                self.sync()
+            else:
+                for key in self.recovery.expired_attempts():
+                    self.contacts.notice.setText("Un envío pendiente venció.")
+                    self.recovery.discard(key)
+                for command in self.recovery.retries():
+                    self.net.send(command)
+
+    def open(self):
+        if self.recovery:
+            self.net.open(self.token)
+
+    def sync(self):
+        self.net.request(f"/sync?after={self.recovery.cursor}", self.token)
+
+    def event_received(self, event):
+        if self.sender() is not self.net or not self.recovery:
+            return
+        kind, data = event["type"], event["payload"]
+        if kind == "ready":
+            self.retry.stop()
+            if self.contacts.notice.text().startswith("Sin conexión"):
+                self.contacts.notice.clear()
+            self.heartbeat.start()
+            self.presence = {s["login"]: s for s in data["presence"]}
+            me = self.presence[self.recovery.login]
+            self.contacts.status.setCurrentIndex(
+                self.contacts.status.findData(me["status"])
+            )
+            self.contacts.picture.setPixmap(avatar(me["status"]).pixmap(50, 50))
+            self.contacts.reason.setVisible(me["status"] == "busy")
+            self.contacts.reason.setText(me.get("reason", ""))
+            self.net.request("/auth/directory", self.token)
+            self.sync()
+        elif kind == "session_ended":
+            self.reset("Tu sesión terminó o se inició en otro equipo.")
+        elif kind == "pong":
+            self.recovery.pong(data["request_id"])
+        elif kind == "presence":
+            name = data["login"]
+            if data["status"] == "offline":
+                self.presence.pop(name, None)
+            else:
+                self.presence[name] = data
+                if name not in self.names:
+                    self.net.request("/auth/directory", self.token)
+            self.render()
+        elif kind in ("message", "message.persisted") and self.recovery.received(data):
+            self.message(data)
+
+    def message(self, data):
+        if data["sender"] != self.recovery.login and data.get("unread", True):
+            name = data["sender"]
+            self.counts[name] = self.counts.get(name, 0) + 1
+            self.render()
+
+    def render(self):
+        self.contacts.render(self.names, self.presence, self.counts)
+
+    def change_status(self):
+        status = self.contacts.status.currentData()
+        self.contacts.reason.setVisible(status == "busy")
+        self.contacts.picture.setPixmap(avatar(status).pixmap(50, 50))
+        data = {"status": status}
+        if status == "busy":
+            data["reason"] = self.contacts.reason.text()
+        self.net.send(
+            {"version": 1, "id": uuid4().hex, "type": "presence.set", "payload": data}
+        )
+
+    def ping(self):
+        ping = self.recovery.heartbeat()
+        if ping:
+            self.net.send(ping)
+        else:
+            self.reconnect()
+
+    def disconnected(self, code):
+        if self.sender() is not self.net or not self.recovery:
+            return
+        if code == 4001:
+            self.reset("Sesión reemplazada. Volvé a ingresar.")
+        else:
+            self.reconnect()
+
+    def reconnect(self):
+        if not self.recovery or self.retry.isActive():
+            return
+        self.heartbeat.stop()
+        self.contacts.notice.setText("Sin conexión. Reintentando…")
+        self.retry.start(self.recovery.disconnected())
+        old = self.net
+        self.bind_network(old.profile)
+        old.socket.abort()
+        old.deleteLater()
+
+    def tls_failed(self):
+        if self.sender() is self.net:
+            self.reset("No se pudo verificar el certificado.", forget=False)
+
+    def logout(self):
+        self.stop()
+        self.contacts.setEnabled(False)
+        self.net.request("/auth/logout", self.token, {})
+
+    def stop(self):
+        self.heartbeat.stop()
+        self.retry.stop()
+        if self.recovery:
+            self.recovery.close()
+            self.recovery = None
+        self.net.socket.close()
+
+    def reset(self, notice, forget=True):
+        self.stop()
+        if forget:
+            try:
+                self.credentials.forget(self.net.profile)
+            except OSError:
+                notice += " No se pudo limpiar la sesión de Windows."
+        self.token = ""
+        old = self.net
+        self.bind_network(old.profile)
+        old.deleteLater()
+        self.names.clear()
+        self.presence.clear()
+        self.counts.clear()
+        self.render()
+        self.contacts.notice.clear()
+        self.contacts.reason.clear()
+        self.contacts.setEnabled(True)
+        self.signin.setEnabled(True)
+        self.signin.notice.setText(notice)
+        self.signin.show()
+        self.contacts.hide()

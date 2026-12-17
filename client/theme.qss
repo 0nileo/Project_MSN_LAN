@@ -1,0 +1,24 @@
+QWidget { color: #153d63; font: 10pt "Segoe UI"; }
+QWidget#shell {
+    background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #96d4ff,stop:0.36 #d8efff,stop:1 #f2f8ff);
+}
+QLabel#brand { font: 700 20pt "Segoe UI"; color: #134e87; }
+QLabel#hint { color: #355e80; font-size: 9pt; }
+QLabel#notice { color: #963a1b; font-size: 9pt; }
+QLineEdit, QPlainTextEdit, QListWidget, QComboBox {
+    background: white; border: 1px solid #8ab5d9; border-radius: 6px; padding: 6px;
+    selection-background-color: #1876bd; selection-color: white;
+}
+QLineEdit:focus, QPlainTextEdit:focus { border: 1px solid #006dc0; }
+QPushButton {
+    border: 1px solid #7ca8ca; border-radius: 6px; padding: 6px 10px;
+    background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 white,stop:1 #d8ecff);
+}
+QPushButton#primary {
+    color: white; font-weight: bold; border-color: #075196;
+    background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #2086d8,stop:1 #0858a1);
+}
+QPushButton:hover, QPushButton#primary:hover { border-color:#1b649c; background:#d3eeff; color:#104171; }
+QPushButton:disabled, QPushButton#primary:disabled { color:#627b91; background:#e3edf6; }
+QListWidget::item { padding:6px; border-radius:4px; }
+QListWidget::item:selected { background:#c6e6ff; color:#113b5c; }

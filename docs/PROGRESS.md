@@ -28,5 +28,6 @@
 
 ## M4 — Desktop
 
-- [M4.1 — Perfil LAN y red Qt](sprints/M4/M4.1_Report.md) verificada con HTTPS y WSS en loopback. Pendientes las ventanas, sesión segura, temporizadores y directorio.
+- [M4.1 — Perfil LAN y red Qt](sprints/M4/M4.1_Report.md) verificada con HTTPS y WSS en loopback.
+- [M4.2 — Acceso y contactos](sprints/M4/M4.2_Report.md) implementada con dos clientes Qt de prueba. Pendientes chat, bandeja, inicio opcional y verificación manual de Windows.
 - M5 a M8 sin iniciar. Sin autorización para push ni publicación.

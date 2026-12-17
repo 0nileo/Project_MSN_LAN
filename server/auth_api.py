@@ -10,7 +10,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from server.database import connect
-from server.identity import current_login, register, sign_in, sign_out
+from server.identity import current_login, directory, register, sign_in, sign_out
 
 
 class Credentials(BaseModel):
@@ -81,6 +81,12 @@ def auth_router(database: Path) -> APIRouter:
     def me(auth: Bearer):
         with connect(database) as db:
             return {"login": current_login(db, auth.credentials)}
+
+    @router.get("/directory")
+    def contacts(auth: Bearer, response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        with connect(database) as db:
+            return directory(db, auth.credentials)
 
     @router.post("/logout", status_code=204)
     def logout(auth: Bearer) -> Response:
