@@ -2,7 +2,7 @@ import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 
 
 @contextmanager
@@ -100,4 +100,19 @@ def connect(path: Path):
             if version < 8:
                 db.execute("ALTER TABLE users ADD COLUMN avatar_version TEXT")
                 db.execute("PRAGMA user_version = 8")
+            if version < 9:
+                db.execute("""CREATE TABLE contact_groups (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    owner_id INTEGER NOT NULL REFERENCES users(id),
+                    name TEXT NOT NULL,
+                    position INTEGER NOT NULL,
+                    UNIQUE(owner_id, name)
+                )""")
+                db.execute("""CREATE TABLE group_members (
+                    group_id INTEGER NOT NULL REFERENCES contact_groups(id)
+                        ON DELETE CASCADE,
+                    user_id INTEGER NOT NULL REFERENCES users(id),
+                    PRIMARY KEY(group_id, user_id)
+                )""")
+                db.execute("PRAGMA user_version = 9")
         yield db

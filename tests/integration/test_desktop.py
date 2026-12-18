@@ -4,7 +4,7 @@ from unittest.mock import Mock
 from urllib.parse import urlsplit
 
 from PIL import Image
-from PySide6.QtCore import QSettings, Qt
+from PySide6.QtCore import QPointF, QSettings, Qt
 
 from client.credentials import Credentials
 from client.desktop import Desktop
@@ -115,6 +115,65 @@ def test_recover_failed_send_without_losing_new_draft(
     for user in (bob, alice):
         user.contacts.logout.click()
         qtbot.waitUntil(user.signin.isVisible)
+
+
+def test_group_directory(qtbot, tmp_path, https_server, monkeypatch):
+    url, ca = https_server
+    profile = Profile("127.0.0.1", urlsplit(url).port, ca.read_text())
+    alice = make_desktop(tmp_path, qtbot, "alice", profile)
+    bob = make_desktop(tmp_path, qtbot, "bob", profile)
+    sign_up(alice, tmp_path, "alice", qtbot)
+    sign_up(bob, tmp_path, "bob", qtbot)
+    people = alice.contacts.people
+    qtbot.waitUntil(lambda: alice.names == ["bob"] and not people.busy)
+
+    def choose(index):
+        people.menu.actions()[index].trigger()
+        people.menu.close()
+        qtbot.waitUntil(lambda: not people.busy)
+
+    names = iter(["Casa", "Club"])
+    monkeypatch.setattr(
+        "client.groups.QInputDialog.getText", lambda *a, **kw: (next(names), True)
+    )
+    for _ in range(2):
+        alice.contacts.groups.click()
+        choose(0)
+    assert "Sin agrupar" in people.item(2).text()
+    assert "bob" in people.item(3).text()
+    people.setCurrentRow(3)
+    alice.contacts.groups.click()
+    choose(1)
+    assert "bob" in people.item(1).text()
+    a, b = [group["id"] for group in people.groups]
+    people.dragged = ("bob", a)
+    drop = Mock()
+    drop.position.return_value = QPointF(people.visualItemRect(people.item(2)).center())
+    drop.source.return_value = bob.contacts.people
+    people.dropEvent(drop)
+    drop.ignore.assert_called_once()
+    drop.acceptProposedAction.assert_not_called()
+    drop.source.return_value = people
+    people.dropEvent(drop)
+    drop.acceptProposedAction.assert_called_once()
+    people.dragged = None
+    choose(0)
+    assert [g["members"] for g in people.groups] == [["bob"], ["bob"]]
+    people.offer_drop("bob", a, b, people.pos())
+    choose(1)
+    assert [g["members"] for g in people.groups] == [[], ["bob"]]
+    assert "1/1" in people.item(1).text()
+    people.itemClicked.emit(people.item(1))
+    assert people.count() == 3
+    people.itemClicked.emit(people.item(1))
+    assert people.count() == 4
+    people.itemActivated.emit(people.item(2))
+    assert "bob" in alice.chats
+    assert not bob.contacts.people.groups
+    for user in (bob, alice):
+        user.contacts.logout.click()
+        qtbot.waitUntil(user.signin.isVisible)
+        assert not user.contacts.people.groups
 
 
 def test_avatar_live_cache(qtbot, tmp_path, https_server):

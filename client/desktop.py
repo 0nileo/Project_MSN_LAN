@@ -46,6 +46,10 @@ class Desktop(QObject):
         self.reading = {}
         self.sending = {}
         self.contacts.people.itemActivated.connect(self.open_item)
+        self.contacts.people.refresh.connect(self.render)
+        self.contacts.people.edit.connect(
+            lambda edit: self.net.request("/groups", self.token, edit)
+        )
         self.retry = QTimer(self, singleShot=True)
         self.retry.timeout.connect(self.open)
         self.heartbeat = QTimer(self, interval=20000)
@@ -281,6 +285,19 @@ class Desktop(QObject):
             return
         if not self.contacts.isEnabled() and path != "/auth/logout":
             return
+        if path == "/groups" and status != 401:
+            if status == 200:
+                self.contacts.people.loaded(data)
+                if self.contacts.notice.text().startswith("Grupos ·"):
+                    self.contacts.notice.clear()
+            else:
+                self.contacts.people.busy = False
+                self.contacts.notice.setText(
+                    "Grupos · No se pudo aplicar el cambio. Revisá nombre y selección."
+                )
+                if status == 0 or status >= 500:
+                    self.reconnect()
+            return
         view = self.signin
         if path == "/auth/logout":
             self.reset(
@@ -416,6 +433,8 @@ class Desktop(QObject):
             self.contacts.reason.setVisible(me["status"] == "busy")
             self.contacts.reason.setText(me.get("reason", ""))
             self.net.request("/profiles", self.token)
+            self.contacts.people.busy = True
+            self.net.request("/groups", self.token)
             self.sync()
         elif kind == "session_ended" and not self.changing_password:
             self.reset("Tu sesión terminó o se inició en otro equipo.")
@@ -480,6 +499,8 @@ class Desktop(QObject):
 
     def open_item(self, item):
         name = item.data(Qt.ItemDataRole.UserRole)
+        if name is None:
+            return
         chat = self.chat_for(name)
         chat.showNormal()
         chat.raise_()
@@ -639,6 +660,7 @@ class Desktop(QObject):
         self.net.request("/auth/logout", self.token, {})
 
     def stop(self):
+        self.contacts.people.reset_groups()
         self.avatars.clear()
         self.profile.photo.clear()
         self.contacts.picture.setPixmap(avatar().pixmap(50, 50))

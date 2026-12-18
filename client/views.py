@@ -7,12 +7,12 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QListWidget,
-    QListWidgetItem,
     QPushButton,
     QVBoxLayout,
     QWidget,
 )
+
+from client.groups import GroupList
 
 STATES = {
     "online": "Online",
@@ -206,7 +206,13 @@ class Contacts(Shell):
         self.reason.setMaxLength(100)
         self.reason.hide()
         self.counter = label("", "hint")
-        self.people = QListWidget()
+        self.people = GroupList()
+        self.groups = QPushButton("Grupos…")
+        self.groups.clicked.connect(
+            lambda: self.people.show_menu(
+                self.groups.mapToGlobal(self.groups.rect().bottomLeft())
+            )
+        )
         self.profile = QPushButton("Mi perfil…")
         self.personal = label("", "hint")
         self.password = QPushButton("Cambiar contraseña…")
@@ -217,6 +223,7 @@ class Contacts(Shell):
             self.reason,
             self.counter,
             self.people,
+            self.groups,
             self.notice,
             self.profile,
             self.password,
@@ -225,9 +232,7 @@ class Contacts(Shell):
             self.column.addWidget(item)
 
     def render(self, names, presence, counts, profiles, icons):
-        previous = self.people.currentItem()
-        selected = previous.data(Qt.ItemDataRole.UserRole) if previous else None
-        self.people.clear()
+        contacts = {}
         online = 0
         for name in sorted(names, key=lambda n: (n not in presence, n)):
             info = presence.get(name, {})
@@ -243,8 +248,7 @@ class Contacts(Shell):
                 text += " — " + info["reason"]
             if profile.get("personal_message"):
                 text += "\n" + profile["personal_message"]
-            item = QListWidgetItem(icons.get(name) or avatar(state), text, self.people)
-            item.setData(Qt.ItemDataRole.UserRole, name)
-            if name == selected:
-                self.people.setCurrentItem(item)
-        self.counter.setText(f"Contactos   {online} de {len(names)} conectados")
+            contacts[name] = (icons.get(name) or avatar(state), text)
+        self.people.populate(contacts, presence)
+        title = "Contactos" if self.people.groups else "Sin agrupar"
+        self.counter.setText(f"{title}   {online} de {len(names)} conectados")

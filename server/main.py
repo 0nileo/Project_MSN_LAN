@@ -8,6 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from server.auth_api import auth_router
+from server.groups import group_router
 from server.history import NotParticipant
 from server.history_api import history_router
 from server.identity import RegistrationRejected, Unauthorized
@@ -30,6 +31,7 @@ def create_app(database: Path) -> FastAPI:
 
     app = FastAPI(title="Project MSN LAN", lifespan=lifespan)
     app.include_router(auth_router(database))
+    app.include_router(group_router(database))
     app.include_router(history_router(database))
     clients = {}
     app.include_router(realtime_router(database, clients))
