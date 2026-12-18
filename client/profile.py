@@ -1,12 +1,13 @@
 import argparse
 import hashlib
-import ipaddress
 import json
 import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from PySide6.QtNetwork import QSslCertificate, QSslConfiguration, QSslSocket
+
+from shared.lan import validate_host
 
 MAX_SIZE = 65536
 
@@ -22,12 +23,7 @@ class Profile:
             raise ValueError("Puerto inválido")
         if not isinstance(self.host, str) or not isinstance(self.ca_pem, str):
             raise ValueError("Perfil inválido")
-        address = ipaddress.IPv4Address(self.host)
-        if not address.is_loopback and not any(
-            address in ipaddress.ip_network(prefix)
-            for prefix in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
-        ):
-            raise ValueError("Se requiere una IPv4 de la LAN")
+        validate_host(self.host)
         if (
             not re.fullmatch(
                 r"-----BEGIN CERTIFICATE-----\s+[a-zA-Z0-9+/=\s]+"

@@ -53,7 +53,8 @@
 - [M7.1 — Backups consistentes y rotación](sprints/M7/M7.1_Report.md) verificada con 80 pruebas. Se conservan las tres últimas copias.
 - [M7.2a — Acceso tras restauración](sprints/M7/M7.2a_Report.md) implementa códigos individuales, cliente Qt y migración v11 según la [opción A aprobada](adr/006-restored-account-access.md). 85 pruebas exitosas.
 - [M7.2b — Restauración local](sprints/M7/M7.2b_Report.md) completa la opción A. 91 pruebas exitosas. [Procedimiento](../START_HERE.md).
-- Sigue M7.3, administración local sin terminal. Pendientes bandeja, inicio opcional del servidor y M8.
+- [M7.3 — Panel local HTTPS](sprints/M7/M7.3_Report.md) verificado con 94 pruebas.
+- Sigue M7.4, invitaciones, códigos, backups y restauración desde el panel.
 
 ## Seguimiento de la revisión independiente hasta `d2f634d`
 

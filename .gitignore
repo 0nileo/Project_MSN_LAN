@@ -16,6 +16,9 @@ dist/
 *.db
 *.sqlite
 *.sqlite3
+*.sqlite.lock
+*.sqlite3.lock
+*.db.lock
 *-wal
 *-shm
 *-journal

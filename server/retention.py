@@ -4,6 +4,7 @@ import logging
 import os
 import sqlite3
 import time
+from contextvars import ContextVar
 from pathlib import Path
 
 from server.database import connect
@@ -11,10 +12,13 @@ from server.database import connect
 DAY = 86400
 RETRY_WINDOW = 30 * DAY
 BATCH_SIZE = 500
+retention_days = ContextVar("retention_days", default=None)
 
 
 def cutoff(now: int | None = None) -> int:
-    days = int(os.getenv("MSN_RETENTION_DAYS", "30"))
+    days = retention_days.get()
+    if days is None:
+        days = int(os.getenv("MSN_RETENTION_DAYS", "30"))
     if not 1 <= days <= (2**63 - 1) // DAY:
         raise ValueError("Invalid message retention")
     return (int(time.time()) if now is None else now) - days * DAY
