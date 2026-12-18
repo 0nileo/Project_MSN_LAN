@@ -2,7 +2,9 @@
 
 Mensajería privada entre equipos Windows de la misma red local. El servidor guarda perfiles, grupos e historial en SQLite y los avatares en disco. El cliente permite conversar en ventanas independientes, usar emoticones y zumbidos y responder desde avisos. El funcionamiento normal es local y usa HTTPS y WSS.
 
-**Estado de M8** · En pruebas. Se verificaron [20 conexiones locales](docs/sprints/M8/M8.1_Report.md). Tras la [primera medición](docs/sprints/M8/M8.2_Report.md) se ajustó la persistencia del servidor del panel. Consultá los [resultados con WAL](docs/sprints/M8/M8.5_Report.md). Falta validar la instalación y el uso en dos PCs reales sin Internet.
+**Estado de M8** · El responsable confirmó la primera conversación entre dos PCs. Se verificaron [20 conexiones locales](docs/sprints/M8/M8.1_Report.md). Tras la [primera medición](docs/sprints/M8/M8.2_Report.md) se ajustó la persistencia del servidor del panel. Consultá los [resultados con WAL](docs/sprints/M8/M8.5_Report.md). Sigue pendiente completar la matriz de M8.6 sin Internet.
+
+**[Sprint R1](docs/sprints/R1/R1_Report.md)** · Para pruebas locales. El selector inserta atajos como `:)`, `(A)` y `(L)`. Separalos con espacios o saltos de línea. Se guardan como texto y se muestran como imágenes en el historial. Si estás leyendo mensajes anteriores, usá «Mensajes nuevos ↓» para volver al final. El aviso de mensaje usa una burbuja local y respeta las preferencias de sonido. Queda pendiente acreditar los derechos del audio antes de cualquier distribución pública.
 
 ## Instalación local en Windows x64
 
