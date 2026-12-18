@@ -7,9 +7,12 @@ from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, QUrl
 from PySide6.QtGui import (
+    QAbstractTextDocumentLayout,
     QIcon,
     QImage,
+    QPalette,
     QPixmap,
+    QTextCharFormat,
     QTextCursor,
     QTextDocument,
     QTextImageFormat,
@@ -41,6 +44,7 @@ def image(name, size):
 def picker(button, insert):
     menu = QMenu(button)
     panel = QWidget()
+    panel.setObjectName("animePicker")
     grid = QGridLayout(panel)
     grid.setSpacing(2)
     for i, entry in enumerate(PACK):
@@ -88,6 +92,7 @@ def transcript(text, font, width, dpi):
         fmt.setName(url.toString())
         fmt.setWidth(19)
         fmt.setHeight(19)
+        fmt.setVerticalAlignment(QTextCharFormat.VerticalAlignment.AlignMiddle)
         cursor.insertImage(fmt)
         start = match.end()
     cursor.insertText(body[start:])
@@ -123,8 +128,6 @@ class TranscriptDelegate(QStyledItemDelegate):
             else index.data(Qt.ItemDataRole.BackgroundRole),
         )
         painter.translate(option.rect.topLeft())
-        from PySide6.QtGui import QAbstractTextDocumentLayout, QPalette
-
         context = QAbstractTextDocumentLayout.PaintContext()
         context.palette.setBrush(
             QPalette.ColorRole.Text,

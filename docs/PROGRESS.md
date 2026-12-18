@@ -79,6 +79,7 @@ El responsable informó una primera prueba funcional exitosa entre dos PCs. Qued
 - [R1 preliminar](sprints/R1/R1_Report.md) con 107 pruebas aprobadas y ambos ejecutables generados.
 - [UX-001 — Burbuja local](sprints/R1/UX-001_Report.md) pendiente de autorización de redistribución pública del audio.
 - [UX-004 — Anime Retro](sprints/R1/UX-004_Report.md) verificado con 16 gráficos y texto original.
+- [UX-005 — Acabado del selector](sprints/R1/UX-005_Report.md) revisado al 100 % y al 150 %.
 
 ## Seguimiento de la revisión independiente hasta `d2f634d`
 

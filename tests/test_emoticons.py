@@ -47,4 +47,5 @@ def test_emoticon_picker_and_history(qtbot):
     chat.grab()
     doc = chat.log.itemDelegate().document(chat.log.model().index(0, 0))
     assert doc.toPlainText().endswith("Hola \ufffc\n\ufffc")
+    assert doc.toHtml().count('width="19" height="19"') == 2
     assert message["text"] == "Hola :)\n(L)"
