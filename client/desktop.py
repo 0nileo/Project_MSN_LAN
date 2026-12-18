@@ -399,10 +399,7 @@ class Desktop(QObject):
             cid = int(path.split("/")[2])
             for name, chat in self.chats.items():
                 if self.conversations.get(name) == cid:
-                    for row in reversed(data["items"]):
-                        chat.append(row, row["sender"] == name)
-                    chat.older.setVisible(data["has_more"])
-                    chat.older.setEnabled(True)
+                    chat.history(data)
                     break
         elif path.startswith("/sync?"):
             for message in self.recovery.synchronize(data):
@@ -545,6 +542,8 @@ class Desktop(QObject):
             return
         chat = self.chat_for(name)
         chat.showNormal()
+        chat.scroll_end()
+        chat.follow.start(0)
         chat.raise_()
         chat.activateWindow()
         chat.input.setFocus()
@@ -609,6 +608,7 @@ class Desktop(QObject):
         self.sending[command["id"]] = chat.peer
         if reply is None:
             chat.input.clear()
+            chat.scroll_end()
         if self.heartbeat.isActive():
             chat.notice.setText("Enviando…")
             self.net.send(command)

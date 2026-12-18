@@ -51,6 +51,9 @@ class Chat(Shell):
         self.older = QPushButton("Ver mensajes anteriores")
         self.older.hide()
         self.log = QListWidget()
+        self.latest = QPushButton("Mensajes nuevos ↓")
+        self.latest.hide()
+        self.latest.clicked.connect(self.scroll_end)
         self.options.setText("Fondo")
         self.options.show()
         menu = QMenu(self.options)
@@ -98,6 +101,7 @@ class Chat(Shell):
         for item in (
             self.older,
             self.log,
+            self.latest,
             self.indicator,
             self.notice,
             self.format_bar,
@@ -111,6 +115,9 @@ class Chat(Shell):
         self.scan = QTimer(self, interval=80, singleShot=True)
         self.scan.timeout.connect(self.check_visible)
         self.log.verticalScrollBar().valueChanged.connect(self.schedule_scan)
+        self.log.verticalScrollBar().valueChanged.connect(self.check_end)
+        self.follow = QTimer(self, singleShot=True)
+        self.follow.timeout.connect(self.scroll_end)
         self.typing_timeout = QTimer(self, interval=5000, singleShot=True)
         self.typing_timeout.timeout.connect(self.indicator.clear)
         self.typing_pause = QTimer(self, interval=2500, singleShot=True)
@@ -180,7 +187,41 @@ class Chat(Shell):
             self.schedule_scan()
         return super().event(event)
 
-    def append(self, message, incoming):
+    def check_end(self):
+        bar = self.log.verticalScrollBar()
+        if bar.value() == bar.maximum():
+            self.latest.hide()
+        else:
+            self.follow.stop()
+
+    def scroll_end(self):
+        self.latest.hide()
+        self.log.scrollToBottom()
+        self.schedule_scan()
+
+    def history(self, page):
+        bar = self.log.verticalScrollBar()
+        anchor = None
+        if bar.value() < bar.maximum():
+            for y in range(0, self.log.viewport().height(), 4):
+                anchor = self.log.itemAt(8, y)
+                if anchor is not None:
+                    offset = self.log.visualItemRect(anchor).top()
+                    break
+        for row in reversed(page["items"]):
+            self.append(row, row["sender"] == self.peer, history=True)
+        self.older.setVisible(page["has_more"])
+        self.older.setEnabled(True)
+        self.column.activate()
+        self.log.doItemsLayout()
+        if anchor is not None:
+            bar.setValue(bar.value() + self.log.visualItemRect(anchor).top() - offset)
+        else:
+            self.scroll_end()
+            self.follow.start(0)
+        self.schedule_scan()
+
+    def append(self, message, incoming, *, history=False):
         mid = message["message_id"]
         if mid in self.ids:
             return
@@ -205,8 +246,13 @@ class Chat(Shell):
             pos -= 1
         self.newest = max(mid, self.newest)
         self.log.insertItem(pos, row)
-        if follow:
-            self.log.scrollToBottom()
+        if history:
+            return
+        if follow or not incoming:
+            self.scroll_end()
+            self.follow.start(0)
+        elif pos == self.log.count() - 1:
+            self.latest.show()
         self.schedule_scan()
 
     def check_visible(self):

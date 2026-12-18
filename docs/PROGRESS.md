@@ -67,6 +67,12 @@
 - [M8.5 — SQLite WAL y concurrencia](sprints/M8/M8.5_Report.md) con 104 pruebas exitosas. En loopback se midió p95 de entrega de 98,04 y 143,74 ms, arranque de 0,747 s y RAM inferior a 150 MB por proceso. Ejecutables locales en `dist/MSN-LAN-ajg4uv20`.
 - **M8 abierto.** Próxima tarea M8.6, [validación en dos PCs Windows](../README.md) sin Internet, con mediciones de LAN, reinicios y pruebas interactivas pendientes.
 
+## R1 — Mejoras de experiencia
+
+El responsable informó una primera prueba funcional exitosa entre dos PCs. Quedan las demás comprobaciones manuales de M8.6.
+
+- [UX-003 — Desplazamiento del chat](sprints/R1/UX-003_Report.md) verificada localmente.
+
 ## Seguimiento de la revisión independiente hasta `d2f634d`
 
 - [ADR-005](adr/005-direct-conversations.md) justifica la pareja canónica y delimita la migración futura de participantes.
