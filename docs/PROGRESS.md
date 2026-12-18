@@ -73,6 +73,8 @@ El responsable informó una primera prueba funcional exitosa entre dos PCs. Qued
 
 - [UX-003 — Desplazamiento del chat](sprints/R1/UX-003_Report.md) verificada localmente.
 
+- [UX-002 — Contraseñas y confirmación de registro](sprints/R1/UX-002_Report.md) verificada localmente.
+
 ## Seguimiento de la revisión independiente hasta `d2f634d`
 
 - [ADR-005](adr/005-direct-conversations.md) justifica la pareja canónica y delimita la migración futura de participantes.

@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 )
 
 from client.groups import GroupList
+from client.password_field import PasswordField
 
 STATES = {
     "online": "Online",
@@ -88,9 +89,7 @@ class SignIn(Shell):
         self.choose = QPushButton("Importar conexión…")
         self.name = QLineEdit()
         self.name.setMaxLength(64)
-        self.password = QLineEdit()
-        self.password.setMaxLength(256)
-        self.password.setEchoMode(QLineEdit.EchoMode.Password)
+        self.password = PasswordField()
         self.invitation = QLineEdit()
         self.invitation.setPlaceholderText("Código de invitación")
         self.invitation.setEchoMode(QLineEdit.EchoMode.Password)
@@ -104,10 +103,8 @@ class SignIn(Shell):
         self.toggle.toggled.connect(self.update_mode)
         self.recover.toggled.connect(self.update_mode)
         self.password_title = label("Contraseña")
-        self.confirm = QLineEdit()
-        self.confirm.setPlaceholderText("Repetí la nueva contraseña")
-        self.confirm.setMaxLength(256)
-        self.confirm.setEchoMode(QLineEdit.EchoMode.Password)
+        self.confirm = PasswordField()
+        self.confirm.setPlaceholderText("Repetí la contraseña")
         self.confirm.returnPressed.connect(self.submit.click)
         self.password.returnPressed.connect(self.submit.click)
         self.invitation.returnPressed.connect(self.submit.click)
@@ -137,7 +134,7 @@ class SignIn(Shell):
             "Código de recuperación" if recovering else "Código de invitación"
         )
         self.password_title.setText("Nueva contraseña" if recovering else "Contraseña")
-        self.confirm.setVisible(recovering)
+        self.confirm.setVisible(registering or recovering)
         self.remember.setVisible(not (registering or recovering))
         self.submit.setText("Registrarme" if registering else "Iniciar sesión")
         if recovering:
@@ -196,16 +193,14 @@ class PasswordDialog(QDialog):
         self.setWindowModality(Qt.WindowModality.ApplicationModal)
         self.setMinimumWidth(340)
         column = QVBoxLayout(self)
-        self.current = QLineEdit()
-        self.new = QLineEdit()
-        self.repeat = QLineEdit()
+        self.current = PasswordField()
+        self.new = PasswordField()
+        self.repeat = PasswordField()
         for title, field in (
             ("Contraseña actual", self.current),
             ("Nueva contraseña", self.new),
             ("Repetir nueva contraseña", self.repeat),
         ):
-            field.setEchoMode(QLineEdit.EchoMode.Password)
-            field.setMaxLength(256)
             column.addWidget(label(title))
             column.addWidget(field)
         self.notice = label("", "notice")

@@ -139,10 +139,11 @@ class Desktop(QObject):
             return
         body = {"login": view.name.text().strip(), "password": view.password.text()}
         path = "/auth/login"
-        if view.recover.isChecked():
+        if view.recover.isChecked() or view.toggle.isChecked():
             if body["password"] != view.confirm.text():
-                view.notice.setText("Las contraseñas nuevas no coinciden.")
+                view.notice.setText("Las contraseñas no coinciden.")
                 return
+        if view.recover.isChecked():
             path = "/auth/recover"
             body["code"] = view.invitation.text().strip()
         elif view.toggle.isChecked():
