@@ -24,7 +24,7 @@
 |---|---|
 | RNF-01 | 20 conexiones concurrentes; no límite de cuentas. |
 | RNF-02 | Entrega de mensajes <200 ms en LAN normal; arranque cliente <5 s; RAM cliente y servidor <150 MB cada uno en uso normal. Objetivos a medir, no garantías. |
-| RNF-03 | Máximo 4000 caracteres por mensaje. Avatar fuente hasta 50 MB, JPG/PNG/WebP/BMP, recorte, 512x512, WebP <=500 KB, avatar por defecto, sin animación. |
+| RNF-03 | Máximo 4000 caracteres por mensaje. Avatar fuente hasta 50 MB y 16 megapíxeles (ancho × alto ≤ 16 000 000), JPG/PNG/WebP/BMP, recorte, 512x512, WebP <=500 KB, avatar por defecto, sin animación. |
 | RNF-04 | Optimización cliente y validación servidor de contenido, peso y dimensiones; guardar archivos en disco, referencias en SQLite; caché local e invalidación al cambiar avatar. |
 | RNF-05 | Windows inicial, arquitectura ampliable a macOS/Linux. |
 | RNF-06 | HTTPS/WSS con certificado validado; sin E2EE. Argon2id; tokens revocables, almacenamiento seguro del token recordado, autorización por recurso, validación de entradas, rate limiting de login y zumbidos, logs sin secretos ni contenido de chats. |

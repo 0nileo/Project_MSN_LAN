@@ -63,10 +63,13 @@ class Network(QObject):
             req.setRawHeader(b"Authorization", b"Bearer " + token.encode("ascii"))
         return req
 
-    def request(self, path: str, token: str = "", body: dict | None = None):
+    def request(self, path: str, token: str = "", body: dict | bytes | None = None):
         req = self._request("https", path, token)
         if body is None:
             reply = self.http.get(req)
+        elif isinstance(body, bytes):
+            req.setRawHeader(b"Content-Type", b"image/webp")
+            reply = self.http.post(req, body)
         else:
             req.setRawHeader(b"Content-Type", b"application/json")
             reply = self.http.post(req, json.dumps(body).encode())
@@ -75,6 +78,9 @@ class Network(QObject):
             status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
             raw = bytes(reply.readAll())
             reply.deleteLater()
+            if path.startswith("/avatars/"):
+                self.completed.emit(path, status or 0, raw)
+                return
             try:
                 data = json.loads(raw) if raw else {}
             except ValueError:

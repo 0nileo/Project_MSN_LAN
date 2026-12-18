@@ -2,7 +2,7 @@ import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 
 @contextmanager
@@ -97,4 +97,7 @@ def connect(path: Path):
                     "TEXT NOT NULL DEFAULT ''"
                 )
                 db.execute("PRAGMA user_version = 7")
+            if version < 8:
+                db.execute("ALTER TABLE users ADD COLUMN avatar_version TEXT")
+                db.execute("PRAGMA user_version = 8")
         yield db

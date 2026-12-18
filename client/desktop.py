@@ -4,6 +4,7 @@ from uuid import uuid4
 from PySide6.QtCore import QObject, Qt, QTimer
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 
+from client.avatars import Avatars
 from client.chat import Chat
 from client.network import Network
 from client.profile import Profile
@@ -21,6 +22,11 @@ class Desktop(QObject):
         self.contacts = Contacts()
         self.password = PasswordDialog(self.contacts)
         self.profile = ProfileDialog(self.contacts)
+        self.avatars = Avatars(self.profile)
+        self.avatars.download.connect(self.fetch_avatar)
+        self.avatars.upload.connect(self.upload_avatar)
+        self.avatars.remove.connect(self.remove_avatar)
+        self.avatars.changed.connect(self.render)
         self.profiles = {}
         self.contacts.profile.clicked.connect(self.edit_profile)
         self.profile.save.clicked.connect(self.save_profile)
@@ -134,6 +140,40 @@ class Desktop(QObject):
         view.invitation.clear()
         self.net.request("/auth/register" if registering else "/auth/login", body=body)
 
+    def fetch_avatar(self, version):
+        self.net.request(f"/avatars/{version}", self.token)
+
+    def upload_avatar(self, data):
+        self.profile.remove_avatar.setEnabled(False)
+        self.net.request("/profile/avatar", self.token, data)
+
+    def remove_avatar(self):
+        self.profile.remove_avatar.setEnabled(False)
+        self.profile.choose_avatar.setEnabled(False)
+        self.net.request("/profile/avatar/remove", self.token, {})
+
+    def avatar_result(self, path, status, data):
+        if path.startswith("/avatars/"):
+            version = path.rsplit("/", 1)[1]
+            if status == 200:
+                self.avatars.decoded(version, data)
+            else:
+                self.avatars.pending.discard(version)
+            return
+        self.profile.choose_avatar.setEnabled(True)
+        self.profile.remove_avatar.setEnabled(True)
+        if status != 200:
+            self.profile.notice.setText("No se pudo actualizar el avatar.")
+            return
+        self.profile.notice.setText("Avatar actualizado.")
+        self.avatar_updated(data)
+
+    def avatar_updated(self, data):
+        name = data["login"]
+        self.profiles.setdefault(name, {}).update(data)
+        self.avatars.update_version(name, data["avatar_version"])
+        self.render()
+
     def edit_profile(self):
         login = self.recovery.login
         profile = self.profiles.get(login, {})
@@ -229,6 +269,9 @@ class Desktop(QObject):
         if path == "/auth/password":
             self.password_result(status, data)
             return
+        if status != 401 and path.startswith(("/avatars/", "/profile/avatar")):
+            self.avatar_result(path, status, data)
+            return
         if path == "/profile":
             self.profile.save.setEnabled(True)
             if status not in (200, 401):
@@ -295,10 +338,14 @@ class Desktop(QObject):
             self.open()
         elif path == "/profiles":
             self.profiles = {profile["login"]: profile for profile in data}
+            for profile in data:
+                self.avatars.update_version(
+                    profile["login"], profile.get("avatar_version")
+                )
             self.names = [name for name in self.profiles if name != self.recovery.login]
             self.render()
         elif path == "/profile":
-            self.profiles[data["login"]] = data
+            self.profiles.setdefault(data["login"], {}).update(data)
             self.profile.accept()
             self.render()
         elif path.endswith("/read"):
@@ -392,8 +439,10 @@ class Desktop(QObject):
                     "expired": "El envío venció.",
                 }.get(data["code"], "No se pudo completar el envío.")
             )
+        elif kind == "avatar.updated":
+            self.avatar_updated(data)
         elif kind == "profile.updated":
-            self.profiles[data["login"]] = data
+            self.profiles.setdefault(data["login"], {}).update(data)
             self.render()
         elif kind == "presence":
             name = data["login"]
@@ -501,6 +550,10 @@ class Desktop(QObject):
                 chat.typing_pause.stop()
 
     def update_chat_title(self, name, chat):
+        icon = self.avatars.icons.get(name) or avatar(
+            self.presence.get(name, {}).get("status", "offline")
+        )
+        chat.picture.setPixmap(icon.pixmap(50, 50))
         display = self.profiles.get(name, {}).get("display_name", name)
         chat.title.setText(display)
         chat.setWindowTitle(f"{display} ({name}) · MSN LAN")
@@ -509,16 +562,23 @@ class Desktop(QObject):
         if self.recovery:
             login = self.recovery.login
             own = self.profiles.get(login, {})
+            icon = self.avatars.icons.get(login) or avatar(
+                self.contacts.status.currentData()
+            )
+            self.contacts.picture.setPixmap(icon.pixmap(50, 50))
+            self.profile.photo.setPixmap(icon.pixmap(80, 80))
             self.contacts.title.setText(own.get("display_name", login))
             self.contacts.personal.setText(own.get("personal_message", ""))
         for name, chat in self.chats.items():
             self.update_chat_title(name, chat)
-        self.contacts.render(self.names, self.presence, self.counts, self.profiles)
+        self.contacts.render(
+            self.names, self.presence, self.counts, self.profiles, self.avatars.icons
+        )
 
     def change_status(self):
         status = self.contacts.status.currentData()
         self.contacts.reason.setVisible(status == "busy")
-        self.contacts.picture.setPixmap(avatar(status).pixmap(50, 50))
+        self.render()
         data = {"status": status}
         if status == "busy":
             data["reason"] = self.contacts.reason.text()
@@ -553,6 +613,9 @@ class Desktop(QObject):
         self.replace_network()
 
     def replace_network(self):
+        self.avatars.pending.clear()
+        self.profile.choose_avatar.setEnabled(True)
+        self.profile.remove_avatar.setEnabled(True)
         self.profile.save.setEnabled(True)
         old = self.net
         self.bind_network(old.profile)
@@ -569,6 +632,9 @@ class Desktop(QObject):
         self.net.request("/auth/logout", self.token, {})
 
     def stop(self):
+        self.avatars.clear()
+        self.profile.photo.clear()
+        self.contacts.picture.setPixmap(avatar().pixmap(50, 50))
         self.profile.reject()
         self.profiles.clear()
         self.contacts.personal.clear()

@@ -7,14 +7,20 @@
 # .\.venv\Scripts\python.exe -m pip lock --only-binary=:all: --group dev -o pylock.toml
 
 [dependency-groups]
+images = ["Pillow~=13.0.0"]
 runtime = [
+    { include-group = "images" },
     "argon2-cffi~=25.1.0",
     "fastapi~=0.168.2",
     "pydantic~=2.14.4",
     "uvicorn~=0.58.0",
     "websockets~=17.4.0",
 ]
-desktop = ["PySide6-Essentials~=6.12.1", "PySide6-Addons~=6.12.1"]
+desktop = [
+    { include-group = "images" },
+    "PySide6-Essentials~=6.12.1",
+    "PySide6-Addons~=6.12.1",
+]
 dev = [
     { include-group = "runtime" },
     { include-group = "desktop" },

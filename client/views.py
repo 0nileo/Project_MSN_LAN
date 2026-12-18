@@ -133,6 +133,10 @@ class ProfileDialog(QDialog):
         self.setWindowTitle("Mi perfil")
         self.setMinimumWidth(350)
         self.account = label("", "hint")
+        self.photo = label()
+        self.photo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.choose_avatar = QPushButton("Cambiar avatar…")
+        self.remove_avatar = QPushButton("Usar avatar predeterminado")
         self.display = QLineEdit()
         self.display.setMaxLength(64)
         self.message = QLineEdit()
@@ -144,6 +148,10 @@ class ProfileDialog(QDialog):
         self.column = QVBoxLayout(self)
         for item in (
             self.account,
+            self.photo,
+            self.choose_avatar,
+            self.remove_avatar,
+            label("El cambio de avatar se aplica al confirmar el recorte.", "hint"),
             label("Nombre visible"),
             self.display,
             label("Mensaje personal"),
@@ -216,7 +224,7 @@ class Contacts(Shell):
         ]:
             self.column.addWidget(item)
 
-    def render(self, names, presence, counts, profiles):
+    def render(self, names, presence, counts, profiles, icons):
         previous = self.people.currentItem()
         selected = previous.data(Qt.ItemDataRole.UserRole) if previous else None
         self.people.clear()
@@ -235,7 +243,7 @@ class Contacts(Shell):
                 text += " — " + info["reason"]
             if profile.get("personal_message"):
                 text += "\n" + profile["personal_message"]
-            item = QListWidgetItem(avatar(state), text, self.people)
+            item = QListWidgetItem(icons.get(name) or avatar(state), text, self.people)
             item.setData(Qt.ItemDataRole.UserRole, name)
             if name == selected:
                 self.people.setCurrentItem(item)

@@ -2,6 +2,7 @@ from pathlib import Path
 from unittest.mock import Mock
 from urllib.parse import urlsplit
 
+from PIL import Image
 from PySide6.QtCore import QSettings, Qt
 
 from client.credentials import Credentials
@@ -75,6 +76,37 @@ def test_password_rotation_keeps_chat_and_session(qtbot, tmp_path, https_server)
     alice.credentials.write.assert_called_with(profile, alice.token)
     alice.contacts.logout.click()
     qtbot.waitUntil(alice.signin.isVisible)
+
+
+def test_avatar_live_cache(qtbot, tmp_path, https_server):
+    url, ca = https_server
+    profile = Profile("127.0.0.1", urlsplit(url).port, ca.read_text())
+    alice = make_desktop(tmp_path, qtbot, "alice", profile)
+    bob = make_desktop(tmp_path, qtbot, "bob", profile)
+    sign_up(alice, tmp_path, "alice", qtbot)
+    sign_up(bob, tmp_path, "bob", qtbot)
+    qtbot.waitUntil(lambda: alice.names == ["bob"] and bob.names == ["alice"])
+    alice.contacts.people.itemActivated.emit(alice.contacts.people.item(0))
+    bob.contacts.profile.click()
+    path = tmp_path / "avatar.png"
+    Image.new("RGBA", (1200, 600), "red").save(path)
+    bob.avatars.select(path)
+    crop = bob.avatars.crop
+    qtbot.waitUntil(crop.isVisible)
+    crop.sliders[0].setValue(20)
+    assert crop.box() == (352, 96, 672, 416)
+    crop.accept()
+    for user in (bob, alice):
+        qtbot.waitUntil(lambda: "bob" in user.avatars.icons)
+    picture = alice.chats["bob"].picture.pixmap().toImage()
+    assert picture.pixelColor(10, 10).red() > 240
+    bob.profile.remove_avatar.click()
+    for user in (bob, alice):
+        qtbot.waitUntil(lambda: "bob" not in user.avatars.icons)
+    bob.profile.reject()
+    for user in (bob, alice):
+        user.contacts.logout.click()
+        qtbot.waitUntil(user.signin.isVisible)
 
 
 def test_desktop_registration_directory_and_logout(qtbot, tmp_path, https_server):

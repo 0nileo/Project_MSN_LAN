@@ -20,6 +20,7 @@ dist/
 *-shm
 *-journal
 data/
+avatars/
 backups/
 certs/
 *.key
