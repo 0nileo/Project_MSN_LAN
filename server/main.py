@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from server.auth_api import auth_router
 from server.backups import periodic_backup
+from server.database import open_wal
 from server.groups import group_router
 from server.history import NotParticipant
 from server.history_api import history_router
@@ -22,6 +23,7 @@ def create_app(database: Path) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         await asyncio.to_thread(cleanup, database)
+        journal = await asyncio.to_thread(open_wal, database)
         stop = asyncio.Event()
         task = asyncio.create_task(periodic_cleanup(database, stop))
         backup = asyncio.create_task(periodic_backup(database, stop))
@@ -29,7 +31,11 @@ def create_app(database: Path) -> FastAPI:
             yield
         finally:
             stop.set()
-            await asyncio.gather(task, backup)
+            try:
+                await asyncio.gather(task, backup)
+            finally:
+                if journal is not None:
+                    await asyncio.to_thread(journal.close)
 
     app = FastAPI(title="Project MSN LAN", lifespan=lifespan)
     app.include_router(auth_router(database))

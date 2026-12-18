@@ -61,9 +61,11 @@
 ## M8 — Release
 
 - [M8.1 — Veinte conexiones WSS](sprints/M8/M8.1_Report.md) verificadas en loopback con 40 mensajes, 40 reintentos y 102 pruebas exitosas.
-- [M8.2 — Medición local de RNF-02](sprints/M8/M8.2_Report.md) con equipo y p95 confirmados. Arranque y memoria dentro del objetivo. Entrega por encima de 200 ms en ambas series. Pendientes optimización y prueba en dos PCs Windows.
+- [M8.2 — Medición inicial de RNF-02](sprints/M8/M8.2_Report.md) con equipo y p95 confirmados. Arranque y memoria dentro del objetivo. La entrega superó los 200 ms en ambas series antes de M8.5.
 - [M8.3 — Empaquetado e instalación](sprints/M8/M8.3_Report.md) con ambos ejecutables probados en modo offscreen. [Guía de instalación y verificación en LAN](../README.md).
 - [M8.4 — Aislamiento de conversaciones](sprints/M8/M8.4_Report.md) con tres cuentas, SQLite temporal y envío por WSS. Rechazo de lectura, modificación y envío en una conversación ajena.
+- [M8.5 — SQLite WAL y concurrencia](sprints/M8/M8.5_Report.md) con 104 pruebas exitosas. En loopback se midió p95 de entrega de 98,04 y 143,74 ms, arranque de 0,747 s y RAM inferior a 150 MB por proceso. Ejecutables locales en `dist/MSN-LAN-ajg4uv20`.
+- **M8 abierto.** Próxima tarea M8.6, [validación en dos PCs Windows](../README.md) sin Internet, con mediciones de LAN, reinicios y pruebas interactivas pendientes.
 
 ## Seguimiento de la revisión independiente hasta `d2f634d`
 

@@ -1,6 +1,7 @@
 import asyncio
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from threading import Event
 from zipfile import ZipFile
 
@@ -9,7 +10,7 @@ from PIL import Image
 
 from server import backups
 from server.avatars import avatar_path, replace_avatar
-from server.database import connect
+from server.database import connect, open_wal
 from server.identity import register, sign_in
 from server.invitations import issue_invitation
 from server.retention import DAY
@@ -26,6 +27,27 @@ def account(tmp_path):
     data = encode_avatar(Image.new("RGB", SIZE, "red"))
     version = replace_avatar(path, token, data)["avatar_version"]
     return path, token, version
+
+
+def test_live_wal_snapshot_is_standalone_and_sanitized(account, tmp_path):
+    database, _, _ = account
+    snapshot = tmp_path / "snapshot.sqlite"
+    with closing(open_wal(database)):
+        with connect(database) as db, db:
+            db.execute("UPDATE users SET display_name = 'Current'")
+        with ZipFile(backups.create_backup(database)) as archive:
+            snapshot.write_bytes(archive.read("server.sqlite"))
+        with connect(snapshot) as db:
+            assert db.execute("PRAGMA journal_mode").fetchone() == ("delete",)
+            assert db.execute(
+                "SELECT display_name, password_hash FROM users"
+            ).fetchone() == ("Current", "")
+            assert not db.execute("SELECT 1 FROM sessions").fetchone()
+            assert not db.execute("SELECT 1 FROM invitations").fetchone()
+            backups.check_database(db)
+    with closing(open_wal(database)), connect(database) as db:
+        assert db.execute("SELECT display_name FROM users").fetchone() == ("Current",)
+        assert db.execute("SELECT 1 FROM sessions").fetchone()
 
 
 def test_snapshot_rotation_and_failed_copy(account, tmp_path):

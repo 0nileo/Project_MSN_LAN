@@ -5,6 +5,27 @@ from pathlib import Path
 SCHEMA_VERSION = 11
 
 
+def open_wal(path: Path) -> sqlite3.Connection | None:
+    """Keep WAL open without sharing a transaction or serving queries on this handle."""
+    path = path.resolve()
+    if path.drive.startswith("\\\\"):
+        raise ValueError("SQLite requiere una carpeta local.")
+    # A health-only development instance may not have a database yet.
+    if not path.is_file():
+        return None
+    # Only startup and shutdown touch this handle, in separate to_thread calls.
+    db = sqlite3.connect(path.as_uri() + "?mode=rw", uri=True, check_same_thread=False)
+    try:
+        if db.execute("PRAGMA journal_mode=WAL").fetchone() != ("wal",):
+            raise sqlite3.OperationalError("WAL unavailable")
+        # Touch the new journal so short-lived workers don't close the last handle.
+        db.execute("PRAGMA user_version").fetchone()
+        return db
+    except BaseException:
+        db.close()
+        raise
+
+
 @contextmanager
 def connect(path: Path):
     with closing(sqlite3.connect(path)) as db:

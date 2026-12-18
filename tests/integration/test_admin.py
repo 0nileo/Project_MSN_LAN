@@ -2,6 +2,7 @@ import socket
 import sqlite3
 import ssl
 import time
+from pathlib import Path
 from unittest.mock import Mock
 
 import httpx
@@ -191,6 +192,10 @@ def test_panel_starts_tls_and_locks_database(qtbot, tmp_path, tls_files):
         qtbot.waitUntil(view.stop_button.isEnabled)
         assert ticks and not view.form.isEnabled()
         assert view.settings.value("days", type=int) == 7
+        with connect(cfg.database) as db:
+            assert db.execute("PRAGMA journal_mode").fetchone() == ("wal",)
+            assert db.execute("PRAGMA synchronous").fetchone()[0] >= 2
+        assert Path(str(cfg.database) + "-wal").exists()
         url = f"https://127.0.0.1:{cfg.port}/health"
         context = ssl.create_default_context(cafile=str(tls_files[0]))
         assert httpx.get(url, verify=context, trust_env=False).json() == {
@@ -208,6 +213,7 @@ def test_panel_starts_tls_and_locks_database(qtbot, tmp_path, tls_files):
     assert view.form.isEnabled()
     assert "detenido" in view.status.text()
     assert cfg.database.exists()
+    assert not Path(str(cfg.database) + "-wal").exists()
     assert not cfg.database.with_suffix(".sqlite.lock").exists()
 
 

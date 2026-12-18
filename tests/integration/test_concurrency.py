@@ -16,7 +16,7 @@ from server.invitations import issue_invitation
 async def receive(socket):
     frame = json.loads(await asyncio.wait_for(socket.recv(), timeout=10))
     assert frame["version"] == 1
-    assert frame["type"] != "error"
+    assert frame["type"] != "error", frame["payload"]["code"]
     return frame
 
 
@@ -120,6 +120,8 @@ def test_twenty_authenticated_wss_connections(tmp_path, restartable_server, tls_
             register(db, name, "test-only", issue_invitation(db))
             sessions[name] = sign_in(db, name, "test-only", lifetime=600)
     with restartable_server() as url:
+        with connect(path) as db:
+            assert db.execute("PRAGMA journal_mode").fetchone() == ("wal",)
         ids = asyncio.run(burst(url, tls_files[0], sessions))
     with connect(path) as db:
         assert len(ids) == 40

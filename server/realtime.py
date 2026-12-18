@@ -39,6 +39,9 @@ def realtime_router(database: Path, clients: dict[str, asyncio.Queue]) -> APIRou
     states: dict[str, Availability] = {}
     limiter = NudgeLimiter()
     admission = asyncio.Lock()
+    # SQLite has one writer. Queue bursts here instead of occupying the worker
+    # pool with competing BEGIN IMMEDIATE calls and starving session checks.
+    message_writer = asyncio.Lock()
 
     def broadcast(login: str):
         state = states.get(login)
@@ -82,9 +85,10 @@ def realtime_router(database: Path, clients: dict[str, asyncio.Queue]) -> APIRou
             except ValidationError:
                 return event("error", {**request, "code": "invalid_command"})
             try:
-                data, created = await asyncio.to_thread(
-                    persist, database, token, command.id, message
-                )
+                async with message_writer:
+                    data, created = await asyncio.to_thread(
+                        persist, database, token, command.id, message
+                    )
             except MessageRejected as exc:
                 return event("error", {**request, "code": str(exc)})
             except sqlite3.OperationalError:

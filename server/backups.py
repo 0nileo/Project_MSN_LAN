@@ -55,6 +55,10 @@ def write_snapshot(database: Path, directory: Path) -> Path:
             with avatar_cleanup:
                 with connect(database) as source:
                     source.backup(target, pages=256)
+                # The archive contains one standalone database, never WAL sidecars.
+                mode = target.execute("PRAGMA journal_mode=DELETE").fetchone()
+                if mode != ("delete",):
+                    raise sqlite3.OperationalError("Cannot prepare standalone snapshot")
                 for (version,) in target.execute(
                     "SELECT DISTINCT avatar_version FROM users "
                     "WHERE avatar_version IS NOT NULL"

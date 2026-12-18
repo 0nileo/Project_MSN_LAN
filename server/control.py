@@ -36,6 +36,8 @@ class ServerSettings:
             raise ValueError("Seleccioná rutas absolutas.")
         if not self.database.parent.is_dir():
             raise ValueError("La carpeta de datos debe existir.")
+        if self.database.resolve().drive.startswith("\\\\"):
+            raise ValueError("SQLite requiere una carpeta local.")
         if not self.certificate.is_file() or not self.key.is_file():
             raise ValueError("Falta el certificado o la clave privada.")
         if len({p.resolve() for p in (self.database, self.certificate, self.key)}) != 3:
