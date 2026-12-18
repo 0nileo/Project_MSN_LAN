@@ -1,8 +1,12 @@
+import json
 import sqlite3
+import ssl
 import time
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
+from websockets.sync.client import connect as open_socket
 
 from server.database import connect
 from server.identity import register, sign_in
@@ -15,7 +19,7 @@ from shared.formatting import DEFAULT_STYLE
 
 @pytest.fixture
 def accounts(tmp_path):
-    path = tmp_path / "history.sqlite"
+    path = tmp_path / "auth.sqlite"
     tokens = {}
     with connect(path) as db:
         for name in ("alice", "bob", "carol"):
@@ -33,6 +37,66 @@ def api(path, token):
         create_app(path),
         base_url="https://localhost",
         headers={"Authorization": f"Bearer {token}"},
+    )
+
+
+def test_third_account_cannot_read_or_write_a_private_chat(
+    accounts, caplog, restartable_server, tls_files
+):
+    caplog.set_level("INFO")
+    path, tokens = accounts
+    original = deliver(path, tokens["alice"], "bob", "private-test-body")
+    cid = original["conversation_id"]
+    route = f"/conversations/{cid}"
+    with api(path, tokens["carol"]) as carol:
+        assert carol.get("/sync").json()["items"] == []
+        assert carol.get("/conversations").json() == []
+        denied = carol.get(route + "/messages")
+        absent = carol.get(f"/conversations/{cid + 1}/messages")
+        assert denied.status_code == absent.status_code == 404
+        assert denied.json() == absent.json() == {"detail": "not_found"}
+        ids = {"message_ids": [original["message_id"]]}
+        assert carol.post(route + "/read", json=ids).status_code == 404
+        for url in ("ws://localhost/ws", "wss://localhost/ws?unexpected=1"):
+            with pytest.raises(WebSocketDisconnect), carol.websocket_connect(url):
+                pytest.fail("Insecure WebSocket handshake accepted")
+    context = ssl.create_default_context(cafile=str(tls_files[0]))
+    with restartable_server() as url:
+        with open_socket(
+            url.replace("https:", "wss:") + "/ws",
+            ssl=context,
+            proxy=None,
+            additional_headers={"Authorization": "Bearer " + tokens["carol"]},
+            close_timeout=2,
+        ) as ws:
+            assert json.loads(ws.recv(timeout=5))["payload"]["login"] == "carol"
+            payload = {"recipient": "bob", "text": "third-account-test"}
+            command = {
+                "version": 1,
+                "id": original["client_id"],
+                "type": "message.send",
+            }
+            for extra in ({"conversation_id": cid}, {"sender": "alice"}):
+                ws.send(json.dumps({**command, "payload": {**payload, **extra}}))
+                rejected = json.loads(ws.recv(timeout=5))
+                assert rejected["type"] == "error"
+                assert rejected["payload"]["code"] == "invalid_command"
+            # The same client ID is valid for a different sender in their own chat.
+            ws.send(json.dumps({**command, "payload": payload}))
+            accepted = json.loads(ws.recv(timeout=5))
+            assert accepted["type"] == "message.persisted"
+            assert accepted["payload"]["sender"] == "carol"
+            assert accepted["payload"]["conversation_id"] != cid
+    with api(path, tokens["carol"]) as carol:
+        assert [m["text"] for m in carol.get("/sync").json()["items"]] == [
+            payload["text"]
+        ]
+    with api(path, tokens["bob"]) as bob:
+        items = bob.get(route + "/messages").json()["items"]
+        assert items == [{**original, "unread": True}]
+    assert all(
+        value not in caplog.text
+        for value in [*tokens.values(), original["text"], payload["text"]]
     )
 
 
