@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import secrets
 import sqlite3
@@ -84,6 +85,26 @@ def sign_in(
         if not result.rowcount:
             raise Unauthorized
     return session
+
+
+def usable_password_hash(value: str) -> bool:
+    """Only carry over the Argon2id format and cost used by this server."""
+    if not isinstance(value, str) or len(value) != len(_dummy):
+        return False
+    try:
+        parameters, salt, digest = value.rsplit("$", 2)
+        if parameters != _dummy.rsplit("$", 2)[0]:
+            return False
+        for encoded, size in ((salt, _hasher.salt_len), (digest, _hasher.hash_len)):
+            data = base64.b64decode(encoded + "=" * (-len(encoded) % 4), validate=True)
+            if (
+                len(data) != size
+                or base64.b64encode(data).decode().rstrip("=") != encoded
+            ):
+                return False
+        return True
+    except ValueError:
+        return False
 
 
 def issue_recovery_code(db: sqlite3.Connection, login: str) -> str:

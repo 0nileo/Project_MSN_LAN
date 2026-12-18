@@ -15,12 +15,25 @@ En el chat, elegí **Fondo** para cambiar el color local. Los controles sobre el
 
 En Contactos, **Avisos** permite silenciar efectos y ocultar vistas previas. Un popup muestra **Responder** sin activar el editor hasta el clic. Enter envía y Shift+Enter agrega una línea. Responder mantiene intactos el borrador del chat y su contador de no leídos. Si una interrupción oculta una respuesta en curso, abrí el chat y usá **Recuperar texto no enviado** con el editor vacío. Cerrá sesión solo después de enviar los borradores que quieras conservar.
 
+## Restaurar en un directorio nuevo
+
+1. Detener el servidor y cualquier proceso que escriba en su base. Usar únicamente el ZIP original de confianza del servidor y un directorio padre privado con espacio para SQLite, los avatares y la compactación. Los ZIP no están firmados ni cifrados. El servidor crea copias bajo `backups/<nombre de base>/` junto a SQLite. Desde v11 se excluyen también hashes de contraseña y códigos.
+2. Elegir una carpeta de destino que todavía no exista. En estos ejemplos, sustituir la ruta del ZIP, la base vigente y el destino por los correspondientes. Configurar `MSN_RETENTION_DAYS` con la retención del servidor antes de restaurar. El valor predeterminado es 30.
+
+```powershell
+.\.venv\Scripts\python.exe -m server.restore --backup data/backups/server.sqlite/msn-00000000000000000000.zip --destination data/restaurado --current data/server.sqlite
+```
+
+3. Usar `--current` solo con la base vigente y confiable. La verificación de integridad no detecta una copia obsoleta de esa misma base. Si se perdió, está dañada o hay dudas sobre su procedencia, reemplazar `--current data/server.sqlite` por `--without-current`. En ese caso todas las cuentas requieren código, igual que al recuperar un ZIP v10.
+4. Revisar la lista de usuarios pendientes. La base original sigue intacta. El directorio nuevo contiene el estado del backup con la retención aplicada y las credenciales verificables actuales. Los cambios de datos y las altas posteriores al backup no se importan. No levantar dos servidores con estas bases.
+5. Para usar la restauración, configurar `$env:MSN_DATABASE='data/restaurado/server.sqlite'` en la consola de arranque y usar el servidor HTTPS habitual. Comprobar el acceso, los grupos, el historial y los avatares. Emitir nuevas invitaciones si se necesitan. Emitir los códigos sobre la **base restaurada**. Conservar la base anterior protegida hasta verificar el resultado.
+
 ## Recuperar una cuenta después de restaurar
 
 Solo para cuentas bloqueadas por una restauración. El administrador verifica al titular y emite un código local en una consola privada. Sustituir la ruta y el login de ejemplo por los de la base restaurada en uso.
 
 ```powershell
-.\.venv\Scripts\python.exe -m server.recovery --database data/server.sqlite --login alice
+.\.venv\Scripts\python.exe -m server.recovery --database data/restaurado/server.sqlite --login alice
 ```
 
 Entregar el código por un canal privado. Vence en una hora, admite un solo canje y emitir otro invalida el anterior. En el cliente, pulsar **Recuperar cuenta restaurada**, ingresar usuario, nueva contraseña dos veces y código. Después, iniciar sesión normalmente. No enviar códigos por el chat ni guardarlos en logs.
