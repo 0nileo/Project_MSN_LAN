@@ -2,6 +2,17 @@ lock-version = "1.0"
 created-by = "pip"
 
 [[packages]]
+name = "altgraph"
+version = "0.17.5"
+
+[[packages.wheels]]
+name = "altgraph-0.17.5-py2.py3-none-any.whl"
+url = "https://files.pythonhosted.org/packages/a9/ba/000a1996d4308bc65120167c21241a3b205464a2e0b58deda26ae8ac21d1/altgraph-0.17.5-py2.py3-none-any.whl"
+
+[packages.wheels.hashes]
+sha256 = "f3a22400bce1b0c701683820ac4f3b159cd301acab067c51c653e06961600597"
+
+[[packages]]
 name = "annotated-doc"
 version = "0.0.7"
 
@@ -189,6 +200,17 @@ url = "https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50e
 sha256 = "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2"
 
 [[packages]]
+name = "pefile"
+version = "2024.8.26"
+
+[[packages.wheels]]
+name = "pefile-2024.8.26-py3-none-any.whl"
+url = "https://files.pythonhosted.org/packages/54/16/12b82f791c7f50ddec566873d5bdd245baa1491bac11d15ffb98aecc8f8b/pefile-2024.8.26-py3-none-any.whl"
+
+[packages.wheels.hashes]
+sha256 = "76f8b485dcd3b1bb8166f1128d395fa3d87af26360c2358fb75b80019b957c6f"
+
+[[packages]]
 name = "pillow"
 version = "13.0.0"
 
@@ -255,6 +277,28 @@ url = "https://files.pythonhosted.org/packages/71/46/17f022dd3e953bf20a04a028a21
 sha256 = "2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9"
 
 [[packages]]
+name = "pyinstaller"
+version = "6.22.3"
+
+[[packages.wheels]]
+name = "pyinstaller-6.22.3-py3-none-win_amd64.whl"
+url = "https://files.pythonhosted.org/packages/24/83/c5422204772a27aef643280fdc887b7ef55679989096b21dceb1b9625fc4/pyinstaller-6.22.3-py3-none-win_amd64.whl"
+
+[packages.wheels.hashes]
+sha256 = "500bd58c7bf7e584a8435adccbd763a0b918d5c12b08d74ff50fd79b2915458b"
+
+[[packages]]
+name = "pyinstaller-hooks-contrib"
+version = "2026.11"
+
+[[packages.wheels]]
+name = "pyinstaller_hooks_contrib-2026.11-py3-none-any.whl"
+url = "https://files.pythonhosted.org/packages/7d/4b/999373355238e75063445b3ac917c03047a4e9ced0e9d470180553a0c250/pyinstaller_hooks_contrib-2026.11-py3-none-any.whl"
+
+[packages.wheels.hashes]
+sha256 = "20709535dc4e30d19b1767097ce622f40e12c3112b88d084a1289d01f1183f1b"
+
+[[packages]]
 name = "pyside6-addons"
 version = "6.12.1"
 
@@ -299,6 +343,17 @@ url = "https://files.pythonhosted.org/packages/cc/d0/8339b888ad64a3d4e508fed8245
 sha256 = "ed21ea9b861247f7d18090a26bfbda8fb51d7a8a7b6f776157426ff2ccf26eff"
 
 [[packages]]
+name = "pywin32-ctypes"
+version = "0.2.3"
+
+[[packages.wheels]]
+name = "pywin32_ctypes-0.2.3-py3-none-any.whl"
+url = "https://files.pythonhosted.org/packages/de/3d/8161f7711c017e01ac9f008dfddd9410dff3674334c233bde66e7ba65bbf/pywin32_ctypes-0.2.3-py3-none-any.whl"
+
+[packages.wheels.hashes]
+sha256 = "8a1513379d709975552d202d942d9837758905c8d01eb82b8bcc30918929e7b8"
+
+[[packages]]
 name = "ruff"
 version = "0.17.8"
 
@@ -308,6 +363,17 @@ url = "https://files.pythonhosted.org/packages/78/5d/dea1523ad4c93242561f12253f1
 
 [packages.wheels.hashes]
 sha256 = "8113402adfdac5d658656755bc8c56f457d28a9396aa6668c97d14df7f6a46d2"
+
+[[packages]]
+name = "setuptools"
+version = "84.2.1"
+
+[[packages.wheels]]
+name = "setuptools-84.2.1-py3-none-any.whl"
+url = "https://files.pythonhosted.org/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl"
+
+[packages.wheels.hashes]
+sha256 = "ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2"
 
 [[packages]]
 name = "shiboken6"

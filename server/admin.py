@@ -3,6 +3,7 @@
 import sys
 from datetime import datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from PySide6.QtCore import QSettings, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
@@ -24,7 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-if __package__ in (None, ""):
+if __package__ in (None, "") and not getattr(sys, "frozen", False):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from server.admin_tasks import AdminTask
@@ -433,6 +434,27 @@ class AdminPanel(QWidget):
 
 def main():
     app = QApplication(sys.argv)
+    if "--self-test" in sys.argv:
+        import uvicorn
+
+        from server.main import create_app
+
+        with TemporaryDirectory() as folder:
+            settings = QSettings(
+                str(Path(folder) / "server.ini"), QSettings.Format.IniFormat
+            )
+            panel = AdminPanel(settings)
+            panel.show()
+            config = uvicorn.Config(
+                create_app(Path(folder) / "test.sqlite"),
+                ws="websockets-sansio",
+                log_config=None,
+            )
+            config.load()
+            if not panel.isVisible() or not config.ws_protocol_class:
+                sys.exit(1)
+            QTimer.singleShot(0, app.quit)
+            sys.exit(app.exec())
     settings = QSettings(
         QSettings.Format.IniFormat,
         QSettings.Scope.UserScope,

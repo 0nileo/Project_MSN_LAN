@@ -62,6 +62,7 @@
 
 - [M8.1 — Veinte conexiones WSS](sprints/M8/M8.1_Report.md) verificadas en loopback con 40 mensajes, 40 reintentos y 102 pruebas exitosas.
 - [M8.2 — Medición local de RNF-02](sprints/M8/M8.2_Report.md) con equipo y p95 confirmados. Arranque y memoria dentro del objetivo. Entrega por encima de 200 ms en ambas series. Pendientes optimización y prueba en dos PCs Windows.
+- [M8.3 — Empaquetado e instalación](sprints/M8/M8.3_Report.md) con ambos ejecutables probados en modo offscreen. [Guía de instalación y verificación en LAN](../README.md).
 
 ## Seguimiento de la revisión independiente hasta `d2f634d`
 

@@ -1,10 +1,11 @@
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from PySide6.QtCore import QSettings
+from PySide6.QtCore import QSettings, QTimer
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 
-if __package__ in (None, ""):
+if __package__ in (None, "") and not getattr(sys, "frozen", False):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from client.credentials import Credentials
@@ -19,6 +20,19 @@ def main():
     app.setOrganizationName("Project MSN LAN")
     app.setWindowIcon(avatar())
     app.setStyleSheet(Path(__file__).with_name("theme.qss").read_text(encoding="utf-8"))
+    if "--self-test" in sys.argv:
+        from PySide6.QtNetwork import QSslSocket
+
+        with TemporaryDirectory() as folder:
+            settings = QSettings(
+                str(Path(folder) / "client.ini"), QSettings.Format.IniFormat
+            )
+            desktop = Desktop(settings, Credentials())
+            desktop.start()
+            if not QSslSocket.supportsSsl() or not desktop.signin.isVisible():
+                return 1
+            QTimer.singleShot(0, app.quit)
+            return app.exec()
     settings = QSettings(
         QSettings.Format.IniFormat,
         QSettings.Scope.UserScope,

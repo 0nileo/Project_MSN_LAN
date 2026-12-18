@@ -24,6 +24,7 @@ desktop = [
 dev = [
     { include-group = "runtime" },
     { include-group = "desktop" },
+    "PyInstaller~=6.22.3",
     "httpx~=0.29.0",
     "pytest~=9.2.0",
     "pytest-qt~=4.5.0",
