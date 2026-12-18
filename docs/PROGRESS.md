@@ -42,11 +42,15 @@
 - [M5.5 — Formato compartido](sprints/M5/M5.5_Report.md) verificado con 54 pruebas. Migración SQLite v10.
 - [M5.6 — Fondos privados](sprints/M5/M5.6_Report.md) completa la aceptación local de M5. 56 pruebas exitosas.
 
-## M6 — MSN Experience en curso
+## M6 — MSN Experience
 
 - [M6.1 — Emoticones clásicos](sprints/M6/M6.1_Report.md) verificada con 69 pruebas. Timeout WSS no reproducido al repetir.
 - [M6.2 — Política de avisos, sonidos y zumbidos](sprints/M6/M6.2_Report.md) verificada con 72 pruebas. Audio simulado.
-- Sigue M6.3, popup y Quick Reply.
+- [M6.3 — Popup y Quick Reply](sprints/M6/M6.3_Report.md) completa la aceptación local de M6 con 76 pruebas y dos verificaciones nativas de foco.
+
+## M7 — Server Admin
+
+- Sigue M7.1, backups consistentes y rotación. M8 sin iniciar.
 
 ## Seguimiento de la revisión independiente hasta `d2f634d`
 

@@ -1,8 +1,9 @@
 from unittest.mock import Mock
 
 import pytest
-from PySide6.QtCore import QSettings
-from PySide6.QtWidgets import QPushButton
+from PySide6.QtCore import QEvent, QSettings, Qt
+from PySide6.QtGui import QEnterEvent
+from PySide6.QtWidgets import QApplication, QPushButton
 
 from client.chat import Chat
 from client.notifications import NotificationManager
@@ -18,6 +19,92 @@ def manager(qtbot, tmp_path):
     alerts.load("lan", "alice")
     alerts.status = "online"
     yield alerts
+    alerts.clear(logout=True)
+
+
+def test_popup_matrix_hover_preview_and_expiry(manager, qtbot):
+    foreground = QPushButton("Activo")
+    qtbot.addWidget(foreground)
+    foreground.show()
+    foreground.activateWindow()
+    qtbot.waitUntil(foreground.isActiveWindow)
+    manager.status = "busy"
+    manager.notify("message", "eve")
+    manager.status = "away"
+    manager.notify("nudge", "eve")
+    manager.notify("connection", "eve")
+    assert not manager.popups
+    manager.notify("message", "bob", text="<b>Hola</b> :)")
+    popup = manager.popups["bob"]
+    QApplication.processEvents()
+    assert foreground.isActiveWindow()
+    assert popup.preview.textFormat() == Qt.TextFormat.PlainText
+    assert popup.preview.text() == "<b>Hola</b> 🙂"
+    assert popup.windowFlags() & Qt.WindowType.WindowDoesNotAcceptFocus
+    assert popup.testAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+    assert not popup.editor.isVisible()
+    assert popup.expiry.interval() == 8000
+    assert 0.89 <= popup.windowOpacity() <= 0.91
+    point = popup.rect().center().toPointF()
+    QApplication.sendEvent(popup, QEnterEvent(point, point, point))
+    assert not popup.expiry.isActive()
+    QApplication.sendEvent(popup, QEvent(QEvent.Type.Leave))
+    assert popup.expiry.isActive()
+    popup.expiry.start(10)
+    qtbot.waitUntil(lambda: not manager.popups)
+    manager.options["preview"].trigger()
+    manager.notify("message", "bob", text="privado")
+    assert manager.popups["bob"].preview.text() == "Nuevo mensaje"
+    manager.options["popups"].trigger()
+    manager.notify("message", "bob")
+    assert not manager.popups
+
+
+def test_three_active_drafts_survive_fourth_notification(manager):
+    for name in ("bob", "eve", "sam"):
+        manager.notify("message", name)
+        popup = manager.popups[name]
+        popup.reply.click()
+        popup.editor.setPlainText(name)
+    manager.notify("message", "dave")
+    assert [p.editor.toPlainText() for p in manager.popups.values()] == [
+        "bob",
+        "eve",
+        "sam",
+    ]
+    manager.clear(logout=True)
+    assert not manager.popups
+
+
+def test_popup_limit_draft_and_interruption(manager, qtbot):
+    drafts = []
+    manager.draft.connect(lambda peer, text: drafts.append((peer, text)))
+    for name in ("bob", "eve", "sam"):
+        manager.notify("message", name)
+    popup = manager.popups["bob"]
+    qtbot.mouseClick(popup.reply, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(popup.editor.hasFocus)
+    assert popup.editor.isVisible() and not popup.expiry.isActive()
+    popup.editor.setPlainText("x" * 4001)
+    assert not popup.reply.isEnabled()
+    popup.editor.setPlainText("Borrador")
+    manager.notify("message", "bob", text="nuevo")
+    manager.notify("message", "dave")
+    assert set(manager.popups) == {"bob", "sam", "dave"}
+    assert popup.editor.toPlainText() == "Borrador"
+    assert not popup.expiry.isActive()
+    manager.allowed = lambda: False
+    manager.check_display()
+    assert drafts == [("bob", "Borrador")]
+    assert not manager.popups and not manager.guard.isActive()
+    manager.allowed = lambda: True
+    manager.notify("nudge", "eve")
+    assert manager.popups
+    manager.status = "away"
+    assert not manager.popups
+    manager.notify("message", "eve")
+    manager.status = "busy"
+    assert not manager.popups
 
 
 def test_sounds_and_nudges_never_override_silence(manager):

@@ -9,6 +9,12 @@ Desde la raíz, ejecutar `.\.venv\Scripts\python.exe -m client`. El cliente pued
 3. Abrir una conversación con doble clic. Enter envía y Shift+Enter agrega una línea. Cerrar la ventana principal la oculta en la bandeja si está disponible.
 4. Seleccionar **Menú → Salir** para desconectar y salir. Para revocar el token y borrar la sesión recordada, usar **Cerrar sesión**. **Menú → Iniciar con Windows** es opcional y solo cambia el inicio automático al seleccionarlo explícitamente.
 
+## Personalizar y responder
+
+En el chat, elegí **Fondo** para cambiar el color local. Los controles sobre el editor cambian el formato que compartís al enviar. Usá **Emoticones** o escribí atajos separados por espacios, como ` :)` y `(L)`.
+
+En Contactos, **Avisos** permite silenciar efectos y ocultar vistas previas. Un popup muestra **Responder** sin activar el editor hasta el clic. Enter envía y Shift+Enter agrega una línea. Responder mantiene intactos el borrador del chat y su contador de no leídos. Si una interrupción oculta una respuesta en curso, abrí el chat y usá **Recuperar texto no enviado** con el editor vacío. Cerrá sesión solo después de enviar los borradores que quieras conservar.
+
 ## Continuar el desarrollo
 
 Abrir la raíz del proyecto en VS Code y seleccionar `.venv`. Consultar [AGENTS.md](AGENTS.md), los documentos de la raíz, los ADR y [el progreso](docs/PROGRESS.md) para identificar la primera tarea pendiente de [ROADMAP.md](ROADMAP.md).

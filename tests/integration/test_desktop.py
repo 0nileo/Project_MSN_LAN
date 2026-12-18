@@ -120,6 +120,55 @@ def test_recover_failed_send_without_losing_new_draft(
         qtbot.waitUntil(user.signin.isVisible)
 
 
+def test_quick_reply_uses_chat_without_reading_or_overwriting(
+    qtbot, tmp_path, https_server
+):
+    url, ca = https_server
+    profile = Profile("127.0.0.1", urlsplit(url).port, ca.read_text())
+    alice = make_desktop(tmp_path, qtbot, "alice", profile)
+    bob = make_desktop(tmp_path, qtbot, "bob", profile)
+    alice.notifications.allowed = lambda: False
+    bob.notifications.allowed = lambda: True
+    sign_up(alice, tmp_path, "alice", qtbot)
+    sign_up(bob, tmp_path, "bob", qtbot)
+    qtbot.waitUntil(lambda: alice.names == ["bob"] and bob.names == ["alice"])
+    source = alice.chat_for("bob")
+    target = bob.chat_for("alice")
+    target.input.setPlainText("Otro borrador")
+    target.format_bar.buttons["bold"].click()
+    source.input.setPlainText("Pregunta")
+    source.send.click()
+    qtbot.waitUntil(lambda: "alice" in bob.notifications.popups)
+    popup = bob.notifications.popups["alice"]
+    assert not target.isVisible()
+    assert bob.counts["alice"] == 1
+    popup.reply.click()
+    popup.editor.setPlainText("Respuesta rápida")
+    qtbot.keyClick(popup.editor, Qt.Key.Key_Return)
+    qtbot.waitUntil(lambda: source.log.count() == 2)
+    assert source.log.item(1).text().endswith("Respuesta rápida")
+    assert source.log.item(1).font().bold()
+    assert target.input.toPlainText() == "Otro borrador"
+    assert not bob.notifications.popups and not target.isVisible()
+    assert bob.counts["alice"] == 1 and not bob.reading
+    source.input.setPlainText("Otra pregunta")
+    source.send.click()
+    qtbot.waitUntil(lambda: "alice" in bob.notifications.popups)
+    popup = bob.notifications.popups["alice"]
+    popup.reply.click()
+    popup.editor.setPlainText("Conservar")
+    bob.contacts.status.setCurrentIndex(bob.contacts.status.findData("busy"))
+    bob.change_status()
+    assert not bob.notifications.popups
+    assert target.input.toPlainText() == "Otro borrador"
+    target.input.clear()
+    target.restore.click()
+    assert target.input.toPlainText() == "Conservar"
+    for user in (bob, alice):
+        user.contacts.logout.click()
+        qtbot.waitUntil(user.signin.isVisible)
+
+
 def test_group_directory(qtbot, tmp_path, https_server, monkeypatch):
     url, ca = https_server
     profile = Profile("127.0.0.1", urlsplit(url).port, ca.read_text())

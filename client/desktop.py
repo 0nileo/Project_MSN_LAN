@@ -26,6 +26,8 @@ class Desktop(QObject):
             settings, self.contacts.alerts, notifications_allowed
         )
         self.notifications.shake.connect(self.shake_chat)
+        self.notifications.reply.connect(self.quick_reply)
+        self.notifications.draft.connect(self.keep_reply)
         self.password = PasswordDialog(self.contacts)
         self.profile = ProfileDialog(self.contacts)
         self.avatars = Avatars(self.profile)
@@ -419,6 +421,10 @@ class Desktop(QObject):
         if payload:
             chat = self.chat_for(payload["recipient"])
             chat.keep_failed(payload["text"], payload.get("style"))
+            if not chat.isVisible() or chat.isMinimized():
+                self.contacts.notice.setText(
+                    f"Envío fallido. Recuperá el texto en el chat de {chat.peer}."
+                )
             return chat
         return self.chats.get(name, self.contacts)
 
@@ -458,8 +464,10 @@ class Desktop(QObject):
             chat = self.chats.get(name)
             if kind == "nudge":
                 chat = self.chat_for(name)
+                bar = chat.log.verticalScrollBar()
+                follow = bar.value() == bar.maximum()
                 chat.log.addItem("• " + name + " te envió un zumbido.")
-                if chat.isVisible():
+                if chat.isVisible() and follow:
                     chat.log.scrollToBottom()
                 self.notifications.notify("nudge", name, data.get("silent", True))
             elif chat:
@@ -496,7 +504,7 @@ class Desktop(QObject):
         elif kind in ("message", "message.persisted") and self.recovery.received(data):
             self.message(data)
             if kind == "message":
-                self.notifications.notify("message", data["sender"])
+                self.notifications.notify("message", data["sender"], text=data["text"])
 
     def shake_chat(self, name):
         if name in self.chats:
@@ -571,13 +579,22 @@ class Desktop(QObject):
             self.reading[path] = (chat.peer, ids)
             self.net.request(path, self.token, {"message_ids": ids})
 
-    def send_message(self, chat):
-        text = chat.input.toPlainText()
+    def keep_reply(self, peer, text):
+        chat = self.chat_for(peer)
+        chat.keep_failed(text, chat.format_bar.current())
+        self.contacts.notice.setText(f"Respuesta guardada en el chat de {peer}.")
+
+    def quick_reply(self, peer, text):
+        self.send_message(self.chat_for(peer), text)
+
+    def send_message(self, chat, reply=None):
+        text = chat.input.toPlainText() if reply is None else reply
         if not text.strip() or len(text) > 4000 or not self.recovery:
             return
         command = self.recovery.compose(chat.peer, text, chat.format_bar.current())
         self.sending[command["id"]] = chat.peer
-        chat.input.clear()
+        if reply is None:
+            chat.input.clear()
         if self.heartbeat.isActive():
             chat.notice.setText("Enviando…")
             self.net.send(command)
@@ -708,6 +725,7 @@ class Desktop(QObject):
         self.net.request("/auth/logout", self.token, {})
 
     def stop(self):
+        self.notifications.clear(logout=True)
         self.notifications.status = "offline"
         self.contacts.people.reset_groups()
         self.avatars.clear()
