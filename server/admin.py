@@ -30,6 +30,7 @@ if __package__ in (None, "") and not getattr(sys, "frozen", False):
 
 from server.admin_tasks import AdminTask
 from server.control import ServerSettings, ServerThread
+from shared.version import PRODUCT, VERSION
 from shared.windows_startup import RunEntry, launch_command
 
 
@@ -93,6 +94,13 @@ class AdminPanel(QWidget):
         controls = QHBoxLayout()
         controls.addWidget(self.start_button)
         controls.addWidget(self.stop_button)
+        self.about = QPushButton("Acerca de")
+        self.about.clicked.connect(
+            lambda: QMessageBox.about(
+                self, "Acerca de", f"{PRODUCT} · Servidor\nVersión v{VERSION}"
+            )
+        )
+        controls.addWidget(self.about)
         self.column.addLayout(controls)
         self.invite = QPushButton("Crear invitación")
         self.recover = QPushButton("Emitir código…")
@@ -434,6 +442,7 @@ class AdminPanel(QWidget):
 
 def main():
     app = QApplication(sys.argv)
+    app.setApplicationVersion(VERSION)
     if "--self-test" in sys.argv:
         import uvicorn
 

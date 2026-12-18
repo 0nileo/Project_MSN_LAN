@@ -7,6 +7,7 @@ from PySide6.QtMultimedia import QSoundEffect
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
 
 from client.views import avatar
+from shared.version import PRODUCT, VERSION
 from shared.windows_startup import RunEntry, launch_command
 
 
@@ -73,6 +74,7 @@ class WindowsShell(QObject):
         self.auto.setCheckable(True)
         self.auto.setChecked(startup.enabled())
         self.auto.triggered.connect(self.toggle_startup)
+        self.menu.addAction("Acerca de", self.about)
         self.menu.addSeparator()
         self.menu.addAction("Salir", self.quit)
         for main in (desktop.signin, desktop.contacts):
@@ -85,6 +87,14 @@ class WindowsShell(QObject):
             tray.setContextMenu(self.menu)
             tray.activated.connect(self.activated)
             tray.show()
+
+    def about(self):
+        parent = self.desktop.contacts
+        if not parent.isVisible():
+            parent = self.desktop.signin
+        QMessageBox.about(
+            parent, "Acerca de", f"{PRODUCT} · Cliente\nVersión v{VERSION}"
+        )
 
     def toggle_startup(self, enabled):
         try:

@@ -69,6 +69,8 @@
 
 ## R1 — Mejoras de experiencia
 
+- [SEMVER — Versionado del producto](sprints/R1/SEMVER_Report.md) vincula el MVP con v0.1.0 y R1 con v0.2.0. Ambos ejecutables verificados y 132 pruebas aprobadas. Ver [historial](../CHANGELOG.md) y [política](VERSIONING.md).
+
 El responsable informó una primera prueba funcional exitosa entre dos PCs. Quedan las demás comprobaciones manuales de M8.6.
 
 - [UX-003 — Desplazamiento del chat](sprints/R1/UX-003_Report.md) verificada localmente.

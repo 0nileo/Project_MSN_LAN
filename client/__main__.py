@@ -12,11 +12,13 @@ from client.credentials import Credentials
 from client.desktop import Desktop
 from client.views import avatar
 from client.windows import BUBBLE, NotificationAudio, Startup, WindowsShell
+from shared.version import VERSION
 
 
 def main():
     app = QApplication(sys.argv)
     app.setApplicationName("MSN LAN")
+    app.setApplicationVersion(VERSION)
     app.setOrganizationName("Project MSN LAN")
     app.setWindowIcon(avatar())
     app.setStyleSheet(Path(__file__).with_name("theme.qss").read_text(encoding="utf-8"))

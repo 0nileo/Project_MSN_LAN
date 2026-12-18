@@ -1,5 +1,9 @@
 # Project MSN LAN
 
+[Historial de versiones](CHANGELOG.md) · [Política de versionado](docs/VERSIONING.md)
+
+Para consultar la versión, abrí **Menú → Acerca de** en el inicio de sesión o la lista de contactos. En el panel del servidor usá **Acerca de** junto a los controles de inicio y detención.
+
 Mensajería privada entre equipos Windows de la misma red local. El servidor guarda perfiles, grupos e historial en SQLite y los avatares en disco. El cliente permite conversar en ventanas independientes, usar emoticones y zumbidos y responder desde avisos. El funcionamiento normal es local y usa HTTPS y WSS.
 
 **Estado de M8** · El responsable confirmó la primera conversación entre dos PCs. Se verificaron [20 conexiones locales](docs/sprints/M8/M8.1_Report.md). Tras la [primera medición](docs/sprints/M8/M8.2_Report.md) se ajustó la persistencia del servidor del panel. Consultá los [resultados con WAL](docs/sprints/M8/M8.5_Report.md). Sigue pendiente completar la matriz de M8.6 sin Internet.
@@ -35,7 +39,7 @@ En la raíz, usá una `.venv` de CPython 3.14.8 x64 con las versiones de [pyproj
 .\.venv\Scripts\python.exe tools/build_windows.py
 ```
 
-El último comando crea una carpeta nueva bajo `dist` e imprime su ruta. Ejecuta ambas aplicaciones con `--self-test` en modo offscreen, con preferencias temporales. Usá solo una compilación que haya superado las dos pruebas. Son ejecutables locales sin firma. El administrador todavía necesita la herramienta de desarrollo para generar el JSON inicial.
+El último comando genera `dist/MSN-LAN-vX.Y.Z` según [shared/version.py](shared/version.py). Se detiene si ya existe esa ruta. Antes de crear la carpeta final ejecuta ambas aplicaciones con `--self-test` en modo offscreen, con preferencias temporales. Son ejecutables locales sin firma. El administrador todavía necesita la herramienta de desarrollo para generar el JSON inicial.
 
 ## Comprobación pendiente en dos PCs
 
