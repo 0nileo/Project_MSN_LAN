@@ -2,7 +2,7 @@ import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 10
+SCHEMA_VERSION = 11
 
 
 @contextmanager
@@ -118,4 +118,14 @@ def connect(path: Path):
             if version < 10:
                 db.execute("ALTER TABLE messages ADD COLUMN style TEXT")
                 db.execute("PRAGMA user_version = 10")
+            if version < 11:
+                db.execute("ALTER TABLE users ADD COLUMN account_key BLOB")
+                db.execute("UPDATE users SET account_key = randomblob(16)")
+                db.execute("CREATE UNIQUE INDEX account_identity ON users(account_key)")
+                db.execute("""CREATE TABLE recovery_codes (
+                    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                    code_hash BLOB UNIQUE NOT NULL,
+                    expires_at INTEGER NOT NULL
+                )""")
+                db.execute("PRAGMA user_version = 11")
         yield db

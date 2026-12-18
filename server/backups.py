@@ -74,6 +74,8 @@ def write_snapshot(database: Path, directory: Path) -> Path:
             with target:
                 target.execute("DELETE FROM sessions")
                 target.execute("DELETE FROM invitations")
+                target.execute("DELETE FROM recovery_codes")
+                target.execute("UPDATE users SET password_hash = ''")
             target.execute("VACUUM")
             check_database(target)
         output.write(snapshot, "server.sqlite")

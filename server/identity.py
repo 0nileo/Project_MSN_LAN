@@ -40,7 +40,8 @@ def register(db: sqlite3.Connection, login: str, password: str, code: str) -> No
         if not consume_invitation(db, code):
             raise RegistrationRejected
         result = db.execute(
-            """INSERT INTO users(login, password_hash) VALUES (?, ?)
+            """INSERT INTO users(login, password_hash, account_key)
+               VALUES (?, ?, randomblob(16))
                ON CONFLICT(login) DO NOTHING""",
             (login.casefold(), password_hash),
         )
@@ -58,7 +59,8 @@ def sign_in(
     if lifetime <= 0:
         raise ValueError("Invalid session lifetime")
     user = db.execute(
-        "SELECT id, password_hash FROM users WHERE login = ?", (login.casefold(),)
+        "SELECT id, password_hash FROM users WHERE login = ? AND password_hash != ''",
+        (login.casefold(),),
     ).fetchone()
     try:
         with _hash_slot:
@@ -82,6 +84,52 @@ def sign_in(
         if not result.rowcount:
             raise Unauthorized
     return session
+
+
+def issue_recovery_code(db: sqlite3.Connection, login: str) -> str:
+    """Local administration only. An empty hash marks a locked restored account."""
+    code = secrets.token_urlsafe(32)
+    with db:
+        issued = db.execute(
+            """INSERT INTO recovery_codes(user_id, code_hash, expires_at)
+               SELECT id, ?, ? FROM users WHERE login = ? AND password_hash = ''
+               ON CONFLICT(user_id) DO UPDATE SET
+                   code_hash = excluded.code_hash, expires_at = excluded.expires_at""",
+            (_digest(code), int(time.time()) + 3600, login.casefold()),
+        )
+        if not issued.rowcount:
+            raise ValueError("La cuenta no está pendiente de recuperación.")
+    return code
+
+
+def recover_account(db: sqlite3.Connection, login: str, code: str, password: str):
+    digest = _digest(code)
+    row = db.execute(
+        """SELECT user_id FROM recovery_codes JOIN users ON users.id = user_id
+           WHERE login = ? AND password_hash = ''
+             AND code_hash = ? AND expires_at > ?""",
+        (login.casefold(), digest, int(time.time())),
+    ).fetchone()
+    if not row or not password:
+        raise Unauthorized
+    with _hash_slot:
+        updated = _hasher.hash(password)
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        consumed = db.execute(
+            """DELETE FROM recovery_codes
+               WHERE user_id = ? AND code_hash = ? AND expires_at > ?""",
+            (row[0], digest, int(time.time())),
+        )
+        if not consumed.rowcount:
+            raise Unauthorized
+        changed = db.execute(
+            "UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ''",
+            (updated, row[0]),
+        )
+        if not changed.rowcount:
+            raise Unauthorized
+        db.execute("DELETE FROM sessions WHERE user_id = ?", row)
 
 
 def change_password(

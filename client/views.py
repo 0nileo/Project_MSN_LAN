@@ -99,7 +99,16 @@ class SignIn(Shell):
         self.submit.setObjectName("primary")
         self.toggle = QPushButton("Crear una cuenta")
         self.toggle.setCheckable(True)
-        self.toggle.toggled.connect(self.registration)
+        self.recover = QPushButton("Recuperar cuenta restaurada")
+        self.recover.setCheckable(True)
+        self.toggle.toggled.connect(self.update_mode)
+        self.recover.toggled.connect(self.update_mode)
+        self.password_title = label("Contraseña")
+        self.confirm = QLineEdit()
+        self.confirm.setPlaceholderText("Repetí la nueva contraseña")
+        self.confirm.setMaxLength(256)
+        self.confirm.setEchoMode(QLineEdit.EchoMode.Password)
+        self.confirm.returnPressed.connect(self.submit.click)
         self.password.returnPressed.connect(self.submit.click)
         self.invitation.returnPressed.connect(self.submit.click)
         for item in [
@@ -107,23 +116,41 @@ class SignIn(Shell):
             self.choose,
             label("Usuario"),
             self.name,
-            label("Contraseña"),
+            self.password_title,
             self.password,
+            self.confirm,
             self.invitation,
             self.remember,
             self.notice,
             self.submit,
             self.toggle,
+            self.recover,
         ]:
             self.column.addWidget(item)
-        self.registration(False)
+        self.update_mode()
 
-    def registration(self, enabled):
-        self.invitation.setVisible(enabled)
-        self.remember.setVisible(not enabled)
-        self.submit.setText("Registrarme" if enabled else "Iniciar sesión")
-        self.toggle.setText("Volver al inicio" if enabled else "Crear una cuenta")
+    def update_mode(self):
+        registering = self.toggle.isChecked()
+        recovering = self.recover.isChecked()
+        self.invitation.setVisible(registering or recovering)
+        self.invitation.setPlaceholderText(
+            "Código de recuperación" if recovering else "Código de invitación"
+        )
+        self.password_title.setText("Nueva contraseña" if recovering else "Contraseña")
+        self.confirm.setVisible(recovering)
+        self.remember.setVisible(not (registering or recovering))
+        self.submit.setText("Registrarme" if registering else "Iniciar sesión")
+        if recovering:
+            self.submit.setText("Establecer contraseña")
+        self.toggle.setVisible(not recovering)
+        self.toggle.setText("Volver al inicio" if registering else "Crear una cuenta")
+        self.recover.setVisible(not registering)
+        self.recover.setText(
+            "Volver al inicio" if recovering else "Recuperar cuenta restaurada"
+        )
         self.notice.clear()
+        self.password.clear()
+        self.confirm.clear()
         self.invitation.clear()
 
 

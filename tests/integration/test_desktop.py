@@ -10,6 +10,7 @@ from client.credentials import Credentials
 from client.desktop import Desktop
 from client.profile import Profile
 from server.database import connect
+from server.identity import issue_recovery_code, register
 from server.invitations import issue_invitation
 
 
@@ -45,6 +46,35 @@ def sign_up(desktop, tmp_path, name, qtbot):
     desktop.credentials.write.assert_called_once_with(
         desktop.net.profile, desktop.token
     )
+
+
+def test_recovery_form_over_https(qtbot, tmp_path, https_server):
+    url, ca = https_server
+    profile = Profile("127.0.0.1", urlsplit(url).port, ca.read_text())
+    user = make_desktop(tmp_path, qtbot, "alice", profile)
+    with connect(tmp_path / "auth.sqlite") as db:
+        register(db, "alice", "before", issue_invitation(db))
+        with db:
+            db.execute("UPDATE users SET password_hash = ''")
+        code = issue_recovery_code(db, "alice")
+    view = user.signin
+    view.recover.click()
+    assert not view.remember.isVisible() and view.confirm.isVisible()
+    view.name.setText("alice")
+    view.password.setText("after")
+    view.invitation.setText(code)
+    view.submit.click()
+    assert "no coinciden" in view.notice.text()
+    view.confirm.setText("after")
+    view.submit.click()
+    qtbot.waitUntil(lambda: not view.recover.isChecked())
+    assert not user.token and not view.password.text() and not view.confirm.text()
+    assert not view.invitation.text()
+    view.password.setText("after")
+    view.submit.click()
+    qtbot.waitUntil(user.heartbeat.isActive)
+    user.contacts.logout.click()
+    qtbot.waitUntil(view.isVisible)
 
 
 def test_password_rotation_keeps_chat_and_session(qtbot, tmp_path, https_server):

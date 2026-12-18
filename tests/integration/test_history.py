@@ -40,6 +40,9 @@ def test_style_survives_migration_and_sync(accounts):
     path, tokens = accounts
     old = deliver(path, tokens["alice"], "bob", "old")
     with sqlite3.connect(path) as db:
+        db.execute("DROP TABLE recovery_codes")
+        db.execute("DROP INDEX account_identity")
+        db.execute("ALTER TABLE users DROP COLUMN account_key")
         db.execute("ALTER TABLE messages DROP COLUMN style")
         db.execute("PRAGMA user_version = 9")
     style = {**DEFAULT_STYLE, "underline": True}

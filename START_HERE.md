@@ -15,6 +15,16 @@ En el chat, elegí **Fondo** para cambiar el color local. Los controles sobre el
 
 En Contactos, **Avisos** permite silenciar efectos y ocultar vistas previas. Un popup muestra **Responder** sin activar el editor hasta el clic. Enter envía y Shift+Enter agrega una línea. Responder mantiene intactos el borrador del chat y su contador de no leídos. Si una interrupción oculta una respuesta en curso, abrí el chat y usá **Recuperar texto no enviado** con el editor vacío. Cerrá sesión solo después de enviar los borradores que quieras conservar.
 
+## Recuperar una cuenta después de restaurar
+
+Solo para cuentas bloqueadas por una restauración. El administrador verifica al titular y emite un código local en una consola privada. Sustituir la ruta y el login de ejemplo por los de la base restaurada en uso.
+
+```powershell
+.\.venv\Scripts\python.exe -m server.recovery --database data/server.sqlite --login alice
+```
+
+Entregar el código por un canal privado. Vence en una hora, admite un solo canje y emitir otro invalida el anterior. En el cliente, pulsar **Recuperar cuenta restaurada**, ingresar usuario, nueva contraseña dos veces y código. Después, iniciar sesión normalmente. No enviar códigos por el chat ni guardarlos en logs.
+
 ## Continuar el desarrollo
 
 Abrir la raíz del proyecto en VS Code y seleccionar `.venv`. Consultar [AGENTS.md](AGENTS.md), los documentos de la raíz, los ADR y [el progreso](docs/PROGRESS.md) para identificar la primera tarea pendiente de [ROADMAP.md](ROADMAP.md).

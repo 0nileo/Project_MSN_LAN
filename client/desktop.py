@@ -138,19 +138,27 @@ class Desktop(QObject):
             view.notice.setText("Primero importá la conexión.")
             return
         body = {"login": view.name.text().strip(), "password": view.password.text()}
-        registering = view.toggle.isChecked()
-        if registering:
+        path = "/auth/login"
+        if view.recover.isChecked():
+            if body["password"] != view.confirm.text():
+                view.notice.setText("Las contraseñas nuevas no coinciden.")
+                return
+            path = "/auth/recover"
+            body["code"] = view.invitation.text().strip()
+        elif view.toggle.isChecked():
+            path = "/auth/register"
             body["invitation"] = view.invitation.text().strip()
         if not all(body.values()):
             view.notice.setText("Completá los campos.")
             return
-        if not registering:
+        if path == "/auth/login":
             body["remember"] = view.remember.isChecked()
         view.notice.setText("Conectando…")
         view.setEnabled(False)
         view.password.clear()
+        view.confirm.clear()
         view.invitation.clear()
-        self.net.request("/auth/register" if registering else "/auth/login", body=body)
+        self.net.request(path, body=body)
 
     def fetch_avatar(self, version):
         self.net.request(f"/avatars/{version}", self.token)
@@ -326,7 +334,9 @@ class Desktop(QObject):
             view.notice.setText(
                 {
                     400: "Revisá el usuario y la invitación.",
-                    401: "Usuario o contraseña incorrectos.",
+                    401: "Usuario o código inválido o vencido."
+                    if path == "/auth/recover"
+                    else "Usuario o contraseña incorrectos.",
                     422: "Revisá los campos ingresados.",
                     429: "Demasiados intentos. Esperá un minuto.",
                 }.get(
@@ -335,7 +345,11 @@ class Desktop(QObject):
                 )
             )
             return
-        if path == "/auth/register":
+        if path == "/auth/recover":
+            view.setEnabled(True)
+            view.recover.setChecked(False)
+            view.notice.setText("Contraseña actualizada. Iniciá sesión.")
+        elif path == "/auth/register":
             view.setEnabled(True)
             view.toggle.setChecked(False)
             view.notice.setText("Cuenta creada. Iniciá sesión.")

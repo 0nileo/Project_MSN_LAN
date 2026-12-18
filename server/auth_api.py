@@ -15,6 +15,7 @@ from server.identity import (
     change_password,
     current_login,
     directory,
+    recover_account,
     register,
     sign_in,
     sign_out,
@@ -29,6 +30,10 @@ class Credentials(BaseModel):
 
 class Registration(Credentials):
     invitation: SecretStr = Field(min_length=1, max_length=128)
+
+
+class RecoveryRequest(Credentials):
+    code: SecretStr = Field(min_length=1, max_length=128)
 
 
 class Login(Credentials):
@@ -78,6 +83,17 @@ def auth_router(database: Path) -> APIRouter:
                 body.invitation.get_secret_value(),
             )
         return {"status": "created"}
+
+    @router.post("/recover", status_code=204, dependencies=[Depends(throttle)])
+    def recover(body: RecoveryRequest) -> Response:
+        with connect(database) as db:
+            recover_account(
+                db,
+                body.login,
+                body.code.get_secret_value(),
+                body.password.get_secret_value(),
+            )
+        return Response(status_code=204, headers={"Cache-Control": "no-store"})
 
     @router.post("/login", dependencies=[Depends(throttle)])
     def login(body: Login, response: Response):
