@@ -47,5 +47,6 @@ def test_no_automatic_replay_after_retry_window(monkeypatch):
     with pytest.raises(TimeoutError):
         recovery.retries()
     assert recovery.expired_attempts() == [old["id"]]
-    recovery.discard(old["id"])
+    assert recovery.take_failed(old["id"]) == old["payload"]
+    assert recovery.take_failed(old["id"]) is None
     assert recovery.retries() == [recent]

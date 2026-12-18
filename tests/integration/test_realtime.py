@@ -30,7 +30,9 @@ def check_private_messages(alice, bob, path):
         {**payload, "recipient": "missing"},
         {**payload, "recipient": "alice"},
     ):
-        assert send(alice, "message.send", bad)["type"] == "error"
+        rejection = send(alice, "message.send", bad)
+        assert rejection["type"] == "error"
+        assert rejection["payload"]["request_id"] == "a1"
     ack = send(alice, "message.send", payload)
     assert ack["type"] == "message.persisted"
     with connect(path) as db:

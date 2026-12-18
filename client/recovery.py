@@ -83,5 +83,6 @@ class Recovery:
         threshold = time.monotonic() - 30 * 86400
         return [key for key, (start, _) in self._pending.items() if start <= threshold]
 
-    def discard(self, request_id: str) -> None:
-        self._pending.pop(request_id, None)
+    def take_failed(self, request_id: str) -> dict | None:
+        entry = self._pending.pop(request_id, None)
+        return entry[1]["payload"] if entry else None

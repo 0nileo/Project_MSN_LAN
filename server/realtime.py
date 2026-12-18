@@ -77,7 +77,10 @@ def realtime_router(database: Path, clients: dict[str, asyncio.Queue]) -> APIRou
             target.put_nowait(event(command.type, payload))
             return event("accepted", request)
         if command.type == "message.send":
-            message = Message.model_validate(command.payload)
+            try:
+                message = Message.model_validate(command.payload)
+            except ValidationError:
+                return event("error", {**request, "code": "invalid_command"})
             try:
                 data, created = await asyncio.to_thread(
                     persist, database, token, command.id, message

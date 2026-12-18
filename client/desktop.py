@@ -372,7 +372,7 @@ class Desktop(QObject):
             else:
                 for key in self.recovery.expired_attempts():
                     self.contacts.notice.setText("Un envío pendiente venció.")
-                    self.recovery.discard(key)
+                    self.failed_send(key)
                 for command in self.recovery.retries():
                     self.net.send(command)
                 for chat in self.chats.values():
@@ -388,6 +388,15 @@ class Desktop(QObject):
 
     def sync(self):
         self.net.request(f"/sync?after={self.recovery.cursor}", self.token)
+
+    def failed_send(self, key):
+        name = self.sending.pop(key, None)
+        payload = self.recovery.take_failed(key)
+        if payload:
+            chat = self.chat_for(payload["recipient"])
+            chat.keep_failed(payload["text"])
+            return chat
+        return self.chats.get(name, self.contacts)
 
     def event_received(self, event):
         if self.sender() is not self.net or not self.recovery:
@@ -429,9 +438,7 @@ class Desktop(QObject):
                 chat.typing_timeout.start()
         elif kind == "error":
             key = data.get("request_id", "")
-            self.recovery.discard(key)
-            name = self.sending.pop(key, None)
-            view = self.chats.get(name, self.contacts)
+            view = self.failed_send(key)
             view.notice.setText(
                 {
                     "unavailable": "El contacto no está disponible.",

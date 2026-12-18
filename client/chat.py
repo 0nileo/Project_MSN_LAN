@@ -1,3 +1,4 @@
+from collections import deque
 from datetime import datetime
 
 from PySide6.QtCore import QEvent, Qt, QTimer, Signal
@@ -44,6 +45,11 @@ class Chat(Shell):
         self.input = Composer()
         self.input.setPlaceholderText("Escribí un mensaje…")
         self.input.setMaximumHeight(100)
+        self.failed = deque()
+        self.restore = QPushButton()
+        self.restore.hide()
+        self.restore.clicked.connect(self.restore_failed)
+        self.column.addWidget(self.restore)
         self.send = QPushButton("Enviar")
         self.send.setObjectName("primary")
         self.input.submitted.connect(self.send.click)
@@ -70,8 +76,25 @@ class Chat(Shell):
 
     def update_length(self):
         size = len(self.input.toPlainText())
+        self.restore.setEnabled(size == 0)
+        self.restore.setToolTip(
+            "Vaciá el editor para recuperar el texto." if size else ""
+        )
         self.length.setText(f"{size} / 4000")
         self.send.setEnabled(0 < size <= 4000)
+
+    def keep_failed(self, text):
+        self.failed.append(text)
+        self.restore.setText(f"Recuperar texto no enviado ({len(self.failed)})")
+        self.restore.show()
+        self.update_length()
+
+    def restore_failed(self):
+        if self.failed and not self.input.toPlainText():
+            self.input.setPlainText(self.failed.popleft())
+            self.restore.setVisible(bool(self.failed))
+            self.restore.setText(f"Recuperar texto no enviado ({len(self.failed)})")
+            self.input.setFocus()
 
     def schedule_scan(self):
         self.scan.start()

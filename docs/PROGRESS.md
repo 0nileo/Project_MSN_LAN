@@ -39,3 +39,9 @@
 - [M5.2 — Perfil visible](sprints/M5/M5.2_Report.md) verificado con persistencia y actualización de contactos en vivo.
 - [M5.3 — Avatares](sprints/M5/M5.3_Report.md) implementada y verificada localmente. 50 pruebas pasaron. Se retomó el flujo autónomo tras la revisión independiente hasta `d2f634d`.
 - Pendientes grupos, formato y fondos. M6 a M8 sin iniciar. Sin autorización para push ni publicación.
+
+## Seguimiento de la revisión independiente hasta `d2f634d`
+
+- [ADR-005](adr/005-direct-conversations.md) justifica la pareja canónica y delimita la migración futura de participantes.
+- [M5.R1 — Recuperación de envíos fallidos](sprints/M5/M5.R1_Report.md) cubre rechazo, vencimiento y conservación del borrador.
+- Revisar `client/desktop.py` al incorporar grupos y en M6. Mantener el enrutamiento de sesión en Desktop y separar políticas con estado propio, en especial notificaciones y Quick Reply. Evitar extracciones mecánicas por cantidad de líneas.

@@ -1,3 +1,4 @@
+import sqlite3
 from pathlib import Path
 from unittest.mock import Mock
 from urllib.parse import urlsplit
@@ -76,6 +77,44 @@ def test_password_rotation_keeps_chat_and_session(qtbot, tmp_path, https_server)
     alice.credentials.write.assert_called_with(profile, alice.token)
     alice.contacts.logout.click()
     qtbot.waitUntil(alice.signin.isVisible)
+
+
+def test_recover_failed_send_without_losing_new_draft(
+    qtbot, tmp_path, https_server, monkeypatch
+):
+    url, ca = https_server
+    profile = Profile("127.0.0.1", urlsplit(url).port, ca.read_text())
+    alice = make_desktop(tmp_path, qtbot, "alice", profile)
+    bob = make_desktop(tmp_path, qtbot, "bob", profile)
+    sign_up(alice, tmp_path, "alice", qtbot)
+    sign_up(bob, tmp_path, "bob", qtbot)
+    qtbot.waitUntil(lambda: alice.names == ["bob"])
+    alice.contacts.people.itemActivated.emit(alice.contacts.people.item(0))
+    chat = alice.chats["bob"]
+    original = "Hola <b>Bob</b>\n¿Estás?"
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            "server.realtime.persist", Mock(side_effect=sqlite3.OperationalError)
+        )
+        chat.input.setPlainText(original)
+        chat.send.click()
+        chat.input.setPlainText("Otro borrador")
+        qtbot.waitUntil(chat.restore.isVisible)
+        assert not chat.restore.isEnabled()
+        assert chat.input.toPlainText() == "Otro borrador"
+        assert alice.recovery.retries() == []
+        assert not alice.sending
+    chat.input.clear()
+    chat.restore.click()
+    assert chat.input.toPlainText() == original
+    assert not chat.restore.isVisible()
+    chat.send.click()
+    qtbot.waitUntil(lambda: bob.counts.get("alice") == 1)
+    qtbot.waitUntil(lambda: chat.log.count() == 1)
+    assert original in chat.log.item(0).text()
+    for user in (bob, alice):
+        user.contacts.logout.click()
+        qtbot.waitUntil(user.signin.isVisible)
 
 
 def test_avatar_live_cache(qtbot, tmp_path, https_server):
