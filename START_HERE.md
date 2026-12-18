@@ -15,6 +15,10 @@ Ejecutar `.\.venv\Scripts\python.exe -m server.admin` en el equipo servidor. El 
 
 El panel conserva rutas y configuración tras arrancar correctamente. El botón **Detener servidor** espera el cierre de conexiones y mantenimiento. Usar un solo servidor por base. Detener la variante manual de Uvicorn antes de usar el panel. El bloqueo del panel coordina sus instancias locales, sin controlar otros procesos externos. La retención elegida desde el panel se aplica a ese servidor. La CLI independiente sigue leyendo `MSN_RETENTION_DAYS`.
 
+Con el servidor activo, **Crear invitación** emite una invitación de 24 horas. **Emitir código** requiere verificar primero al titular de una cuenta bloqueada por restauración. Pulsar **Mostrar** en privado y entregar el secreto al titular por un canal seguro. El campo se limpia después de un minuto. El botón **Crear backup** genera una copia verificada y muestra la ruta.
+
+Para restaurar desde el panel, detener el servidor, revisar la retención, pulsar **Restaurar** y elegir el ZIP local de confianza y la carpeta privada que recibirá la nueva subcarpeta. Elegir **Usar base vigente** solo si la base seleccionada es la actual. **Sin base vigente** bloquea todas las cuentas hasta recuperar el acceso. Una vez completado el proceso, verificar la ruta nueva y pulsar **Iniciar servidor**. La configuración guardada cambia después de arrancar. La sección de restauración por consola detalla las mismas precauciones.
+
 ## Personalizar y responder
 
 En el chat, elegí **Fondo** para cambiar el color local. Los controles sobre el editor cambian el formato que compartís al enviar. Usá **Emoticones** o escribí atajos separados por espacios, como ` :)` y `(L)`.

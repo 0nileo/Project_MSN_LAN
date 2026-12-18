@@ -54,7 +54,8 @@
 - [M7.2a — Acceso tras restauración](sprints/M7/M7.2a_Report.md) implementa códigos individuales, cliente Qt y migración v11 según la [opción A aprobada](adr/006-restored-account-access.md). 85 pruebas exitosas.
 - [M7.2b — Restauración local](sprints/M7/M7.2b_Report.md) completa la opción A. 91 pruebas exitosas. [Procedimiento](../START_HERE.md).
 - [M7.3 — Panel local HTTPS](sprints/M7/M7.3_Report.md) verificado con 94 pruebas.
-- Sigue M7.4, invitaciones, códigos, backups y restauración desde el panel.
+- [M7.4 — Mantenimiento desde el panel](sprints/M7/M7.4_Report.md) verificado con 95 pruebas.
+- Sigue M7.5, bandeja e inicio opcional del servidor en Windows.
 
 ## Seguimiento de la revisión independiente hasta `d2f634d`
 

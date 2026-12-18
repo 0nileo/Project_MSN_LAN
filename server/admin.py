@@ -1,14 +1,16 @@
 """Local-only server console for Windows."""
 
 import sys
+from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, Qt
+from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QMessageBox,
@@ -18,6 +20,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from server.admin_tasks import AdminTask
 from server.control import ServerSettings, ServerThread
 
 
@@ -26,6 +29,7 @@ class AdminPanel(QWidget):
         super().__init__()
         self.settings = settings
         self.worker = None
+        self.task = None
         self.exiting = False
         self.create = False
         self.setWindowTitle("MSN LAN · Administración local")
@@ -77,6 +81,143 @@ class AdminPanel(QWidget):
         controls.addWidget(self.start_button)
         controls.addWidget(self.stop_button)
         self.column.addLayout(controls)
+        self.invite = QPushButton("Crear invitación")
+        self.recover = QPushButton("Emitir código…")
+        self.backup = QPushButton("Crear backup")
+        self.restore = QPushButton("Restaurar…")
+        self.invite.clicked.connect(lambda: self.run_task("invitation"))
+        self.recover.clicked.connect(self.issue_code)
+        self.backup.clicked.connect(lambda: self.run_task("backup"))
+        self.restore.clicked.connect(self.choose_restore)
+        actions = QHBoxLayout()
+        for button in (self.invite, self.recover, self.backup, self.restore):
+            actions.addWidget(button)
+        self.column.addLayout(actions)
+        self.result = QLabel()
+        self.result.setTextFormat(Qt.TextFormat.PlainText)
+        self.result.setWordWrap(True)
+        self.result.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse
+        )
+        self.column.addWidget(self.result)
+        self.secret = QLineEdit()
+        self.secret.setReadOnly(True)
+        self.reveal = QPushButton("Mostrar")
+        self.reveal.setCheckable(True)
+        self.reveal.toggled.connect(self.toggle_secret)
+        code_row = QHBoxLayout()
+        code_row.addWidget(self.secret)
+        code_row.addWidget(self.reveal)
+        self.column.addLayout(code_row)
+        self.expire = QTimer(self, interval=60000, singleShot=True)
+        self.expire.timeout.connect(self.clear_secret)
+        self.clear_secret()
+        self.update_actions()
+
+    def toggle_secret(self, visible):
+        self.reveal.setText("Ocultar" if visible else "Mostrar")
+        self.secret.setEchoMode(
+            QLineEdit.EchoMode.Normal if visible else QLineEdit.EchoMode.Password
+        )
+
+    def clear_secret(self):
+        self.expire.stop()
+        self.secret.clear()
+        self.reveal.setChecked(False)
+        self.toggle_secret(False)
+        self.secret.hide()
+        self.reveal.hide()
+
+    def update_actions(self):
+        online = self.stop_button.isEnabled() and self.task is None
+        for button in (self.invite, self.recover, self.backup):
+            button.setEnabled(online)
+        self.restore.setEnabled(self.worker is None and self.task is None)
+
+    def issue_code(self):
+        login, ok = QInputDialog.getText(
+            self,
+            "Recuperación tras restaurar",
+            "Usuario verificado por el administrador",
+        )
+        if ok and login.strip():
+            self.run_task("recovery", login=login.strip())
+
+    def choose_restore(self):
+        backup, _ = QFileDialog.getOpenFileName(
+            self, "Backup local confiable", "", "Backup (*.zip)"
+        )
+        if not backup:
+            return
+        parent = QFileDialog.getExistingDirectory(self, "Carpeta privada de destino")
+        if not parent:
+            return
+        dest = Path(parent) / datetime.now().strftime("restaurado-%Y%m%d-%H%M%S")
+        cfg = self.config()
+        dialog = QMessageBox(self)
+        dialog.setWindowTitle("Restaurar en carpeta nueva")
+        dialog.setTextFormat(Qt.TextFormat.PlainText)
+        dialog.setText(
+            f"Destino · {dest}\nRetención · {cfg.days} días, incluidos no leídos.\n"
+            f"Base actual · {cfg.database}\n\n"
+            "Usá la base actual solo si está vigente y detenida. Sin ella, todas "
+            "las cuentas requerirán código. La base original quedará intacta."
+        )
+        use = dialog.addButton("Usar base vigente", QMessageBox.ButtonRole.AcceptRole)
+        use.setEnabled(not self.create and cfg.database.is_file())
+        lost = dialog.addButton("Sin base vigente", QMessageBox.ButtonRole.ActionRole)
+        cancel = dialog.addButton(QMessageBox.StandardButton.Cancel)
+        dialog.setDefaultButton(cancel)
+        dialog.exec()
+        if dialog.clickedButton() in (use, lost):
+            self.run_task(
+                "restore",
+                backup=Path(backup),
+                destination=dest,
+                current=cfg.database if dialog.clickedButton() == use else None,
+                days=cfg.days,
+            )
+
+    def run_task(self, kind, **options):
+        if self.task or self.exiting:
+            return
+        if kind == "restore":
+            if self.worker:
+                return
+        elif not self.stop_button.isEnabled():
+            return
+        self.clear_secret()
+        self.result.setText("Procesando…")
+        self.task = AdminTask(kind, self.config().database, **options)
+        self.task.finished.connect(self.task_finished)
+        self.form.setEnabled(False)
+        self.start_button.setEnabled(False)
+        self.stop_button.setEnabled(False)
+        self.update_actions()
+        self.task.start()
+
+    def task_finished(self):
+        task = self.task
+        self.task = None
+        self.result.setText(task.error or task.message)
+        if not task.error and task.kind == "restore":
+            self.paths["database"].setText(
+                str(task.options["destination"] / "server.sqlite")
+            )
+            self.create = False
+        if task.code and self.isVisible() and not self.exiting:
+            self.secret.setText(task.code)
+            self.secret.show()
+            self.reveal.show()
+            self.expire.start()
+        task.code = ""
+        task.deleteLater()
+        self.form.setEnabled(self.worker is None)
+        self.start_button.setEnabled(self.worker is None)
+        self.stop_button.setEnabled(self.worker is not None)
+        self.update_actions()
+        if self.exiting:
+            self.close()
 
     def choose(self, name):
         path, _ = QFileDialog.getOpenFileName(self, "Elegir archivo")
@@ -102,7 +243,7 @@ class AdminPanel(QWidget):
         )
 
     def start_server(self):
-        if self.worker:
+        if self.worker or self.task:
             return
         config = self.config()
         try:
@@ -130,6 +271,7 @@ class AdminPanel(QWidget):
         self.start_button.setEnabled(False)
         self.status.setText("Iniciando servidor…")
         self.worker = ServerThread(config, self.create)
+        self.update_actions()
         self.worker.online.connect(self.online)
         self.worker.failed.connect(self.status.setText)
         self.worker.finished.connect(self.finished)
@@ -145,26 +287,34 @@ class AdminPanel(QWidget):
         if self.settings.status() != QSettings.Status.NoError:
             self.status.setText("Servidor activo. No se pudo guardar la configuración.")
         self.stop_button.setEnabled(True)
+        self.update_actions()
 
     def stop_server(self):
+        self.clear_secret()
         if self.worker:
             self.status.setText("Deteniendo servidor…")
             self.stop_button.setEnabled(False)
+            self.update_actions()
             self.worker.requestInterruption()
 
     def finished(self):
+        self.clear_secret()
         self.worker.deleteLater()
         self.worker = None
-        self.start_button.setEnabled(True)
+        self.start_button.setEnabled(self.task is None)
         self.stop_button.setEnabled(False)
-        self.form.setEnabled(True)
+        self.form.setEnabled(self.task is None)
+        self.update_actions()
         if self.status.text().startswith(("Deteniendo", "Servidor activo")):
             self.status.setText("Servidor detenido")
         if self.exiting:
             self.close()
 
     def closeEvent(self, event):
-        if self.worker:
+        if self.task:
+            self.exiting = True
+            event.ignore()
+        elif self.worker:
             self.exiting = True
             self.stop_server()
             event.ignore()

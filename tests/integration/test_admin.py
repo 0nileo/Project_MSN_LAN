@@ -6,10 +6,13 @@ import time
 import httpx
 import pytest
 from PySide6.QtCore import QSettings, QTimer
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtWidgets import QFileDialog, QInputDialog, QLineEdit, QMessageBox
 
 from server.admin import AdminPanel
+from server.admin_tasks import restore_offline
+from server.backups import snapshots
 from server.database import connect
+from server.identity import register, sign_in
 from server.retention import DAY
 
 
@@ -119,3 +122,83 @@ def test_retention_change_requires_confirmation(
         view.close()
         qtbot.waitUntil(lambda: view.worker is None)
     assert not view.isVisible()
+
+
+def test_panel_maintenance_and_restored_access(qtbot, tmp_path, tls_files, monkeypatch):
+    view = panel(qtbot, tmp_path, tls_files)
+    view.create = True
+    database = view.config().database
+    view.start_button.click()
+    try:
+        qtbot.waitUntil(view.stop_button.isEnabled)
+        assert not view.restore.isEnabled()
+        view.invite.click()
+        qtbot.waitUntil(lambda: view.task is None)
+        assert view.secret.echoMode() == QLineEdit.EchoMode.Password
+        view.reveal.click()
+        assert view.secret.echoMode() == QLineEdit.EchoMode.Normal
+        invitation = view.secret.text()
+        assert invitation
+        with connect(database) as db:
+            register(db, "alice", "before", invitation)
+        view.expire.start(10)
+        qtbot.waitUntil(lambda: not view.secret.text())
+        view.backup.click()
+        qtbot.waitUntil(lambda: view.task is None)
+        assert "verificada" in view.result.text()
+        archive = snapshots(database)[-1]
+        with pytest.raises(OSError):
+            restore_offline(archive, tmp_path / "blocked", database, 30)
+        assert not (tmp_path / "blocked").exists()
+        view.stop_button.click()
+        qtbot.waitUntil(lambda: view.worker is None)
+        assert view.restore.isEnabled() and not view.invite.isEnabled()
+        monkeypatch.setattr(
+            QFileDialog, "getOpenFileName", lambda *a: (str(archive), "")
+        )
+        monkeypatch.setattr(
+            QFileDialog, "getExistingDirectory", lambda *a: str(tmp_path)
+        )
+
+        def select_lost(dialog):
+            for button in dialog.buttons():
+                if button.text() == "Sin base vigente":
+                    button.click()
+                    return
+            pytest.fail("Missing restore option")
+
+        monkeypatch.setattr(QMessageBox, "exec", select_lost)
+        view.restore.click()
+        qtbot.waitUntil(lambda: view.task is None)
+        assert "alice" in view.result.text()
+        restored = view.config().database
+        assert restored != database and restored.exists()
+        monkeypatch.setattr(
+            QMessageBox, "question", lambda *a: QMessageBox.StandardButton.Yes
+        )
+        view.start_button.click()
+        qtbot.waitUntil(view.stop_button.isEnabled)
+        monkeypatch.setattr(QInputDialog, "getText", lambda *a: ("alice", True))
+        view.recover.click()
+        qtbot.waitUntil(lambda: view.task is None)
+        code = view.secret.text()
+        assert code and code != invitation
+        context = ssl.create_default_context(cafile=str(tls_files[0]))
+        with httpx.Client(
+            base_url=f"https://127.0.0.1:{view.port.value()}",
+            verify=context,
+            trust_env=False,
+        ) as api:
+            body = {"login": "alice", "password": "after", "code": code}
+            assert api.post("/auth/recover", json=body).status_code == 204
+        with connect(restored) as db:
+            sign_in(db, "alice", "after", lifetime=60)
+        with connect(database) as db:
+            sign_in(db, "alice", "before", lifetime=60)
+        view.settings.sync()
+        settings = (tmp_path / "panel.ini").read_text()
+        assert code not in settings and invitation not in settings
+    finally:
+        view.close()
+        qtbot.waitUntil(lambda: view.worker is None and view.task is None)
+    assert not view.secret.text()
