@@ -4,7 +4,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, Qt, QTimer
+from PySide6.QtCore import QSettings, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
@@ -13,9 +13,12 @@ from PySide6.QtWidgets import (
     QInputDialog,
     QLabel,
     QLineEdit,
+    QMenu,
     QMessageBox,
     QPushButton,
     QSpinBox,
+    QStyle,
+    QSystemTrayIcon,
     QVBoxLayout,
     QWidget,
 )
@@ -25,12 +28,15 @@ from server.control import ServerSettings, ServerThread
 
 
 class AdminPanel(QWidget):
+    closed = Signal()
+
     def __init__(self, settings):
         super().__init__()
         self.settings = settings
         self.worker = None
         self.task = None
         self.exiting = False
+        self.tray = None
         self.create = False
         self.setWindowTitle("MSN LAN · Administración local")
         self.setMinimumWidth(520)
@@ -113,6 +119,39 @@ class AdminPanel(QWidget):
         self.expire.timeout.connect(self.clear_secret)
         self.clear_secret()
         self.update_actions()
+
+    def attach_tray(self, tray):
+        self.tray = tray
+        self.menu = QMenu(self)
+        self.menu.addAction("Abrir administración", self.show_panel)
+        self.menu.addAction("Detener y salir", self.quit_server)
+        button = QPushButton("Opciones del servidor")
+        button.setMenu(self.menu)
+        self.column.addWidget(button)
+        self.setWindowIcon(
+            self.style().standardIcon(QStyle.StandardPixmap.SP_ComputerIcon)
+        )
+        tray.setIcon(self.windowIcon())
+        tray.setContextMenu(self.menu)
+        tray.setToolTip(self.status.text())
+        tray.activated.connect(self.tray_clicked)
+        tray.show()
+
+    def tray_clicked(self, reason):
+        if reason in (
+            QSystemTrayIcon.ActivationReason.Trigger,
+            QSystemTrayIcon.ActivationReason.DoubleClick,
+        ):
+            self.show_panel()
+
+    def show_panel(self):
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
+
+    def quit_server(self):
+        self.exiting = True
+        self.close()
 
     def toggle_secret(self, visible):
         self.reveal.setText("Ocultar" if visible else "Mostrar")
@@ -286,6 +325,8 @@ class AdminPanel(QWidget):
         self.status.setText(f"Servidor activo · https://{cfg.host}:{cfg.port}")
         if self.settings.status() != QSettings.Status.NoError:
             self.status.setText("Servidor activo. No se pudo guardar la configuración.")
+        if self.tray:
+            self.tray.setToolTip(self.status.text())
         self.stop_button.setEnabled(True)
         self.update_actions()
 
@@ -307,11 +348,19 @@ class AdminPanel(QWidget):
         self.update_actions()
         if self.status.text().startswith(("Deteniendo", "Servidor activo")):
             self.status.setText("Servidor detenido")
+        elif not self.exiting:
+            self.show()
+        if self.tray:
+            self.tray.setToolTip(self.status.text())
         if self.exiting:
             self.close()
 
     def closeEvent(self, event):
-        if self.task:
+        self.clear_secret()
+        if self.tray and not self.exiting:
+            self.hide()
+            event.ignore()
+        elif self.task:
             self.exiting = True
             event.ignore()
         elif self.worker:
@@ -319,7 +368,10 @@ class AdminPanel(QWidget):
             self.stop_server()
             event.ignore()
         else:
+            if self.tray:
+                self.tray.hide()
             super().closeEvent(event)
+            self.closed.emit()
 
 
 def main():
@@ -331,6 +383,10 @@ def main():
         "Server",
     )
     panel = AdminPanel(settings)
+    app.setQuitOnLastWindowClosed(False)
+    panel.closed.connect(app.quit)
+    if QSystemTrayIcon.isSystemTrayAvailable():
+        panel.attach_tray(QSystemTrayIcon(panel))
     panel.show()
     sys.exit(app.exec())
 

@@ -19,6 +19,8 @@ Con el servidor activo, **Crear invitación** emite una invitación de 24 horas.
 
 Para restaurar desde el panel, detener el servidor, revisar la retención, pulsar **Restaurar** y elegir el ZIP local de confianza y la carpeta privada que recibirá la nueva subcarpeta. Elegir **Usar base vigente** solo si la base seleccionada es la actual. **Sin base vigente** bloquea todas las cuentas hasta recuperar el acceso. Una vez completado el proceso, verificar la ruta nueva y pulsar **Iniciar servidor**. La configuración guardada cambia después de arrancar. La sección de restauración por consola detalla las mismas precauciones.
 
+Cuando Windows ofrece bandeja del sistema, cerrar el panel oculta la ventana y limpia el código visible. El servidor sigue activo. Pulsar el icono para volver al panel o elegir **Detener y salir** para finalizar. Sin bandeja, cerrar el panel también detiene el servidor tras finalizar los trabajos pendientes.
+
 ## Personalizar y responder
 
 En el chat, elegí **Fondo** para cambiar el color local. Los controles sobre el editor cambian el formato que compartís al enviar. Usá **Emoticones** o escribí atajos separados por espacios, como ` :)` y `(L)`.

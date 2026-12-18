@@ -2,11 +2,18 @@ import socket
 import sqlite3
 import ssl
 import time
+from unittest.mock import Mock
 
 import httpx
 import pytest
 from PySide6.QtCore import QSettings, QTimer
-from PySide6.QtWidgets import QFileDialog, QInputDialog, QLineEdit, QMessageBox
+from PySide6.QtWidgets import (
+    QFileDialog,
+    QInputDialog,
+    QLineEdit,
+    QMessageBox,
+    QSystemTrayIcon,
+)
 
 from server.admin import AdminPanel
 from server.admin_tasks import restore_offline
@@ -29,6 +36,37 @@ def panel(qtbot, tmp_path, tls_files):
         view.port.setValue(sock.getsockname()[1])
     view.show()
     return view
+
+
+def test_tray_keeps_https_live_and_explicit_quit_stops_it(qtbot, tmp_path, tls_files):
+    view = panel(qtbot, tmp_path, tls_files)
+    tray = Mock()
+    view.attach_tray(tray)
+    view.create = True
+    view.start_button.click()
+    try:
+        qtbot.waitUntil(view.stop_button.isEnabled)
+        tray.show.assert_called_once()
+        assert "activo" in tray.setToolTip.call_args.args[0]
+        view.invite.click()
+        qtbot.waitUntil(lambda: view.task is None)
+        assert view.secret.text()
+        view.close()
+        assert not view.isVisible() and not view.secret.text()
+        url = f"https://127.0.0.1:{view.port.value()}/health"
+        context = ssl.create_default_context(cafile=str(tls_files[0]))
+        assert httpx.get(url, verify=context, trust_env=False).status_code == 200
+        view.tray_clicked(QSystemTrayIcon.ActivationReason.Trigger)
+        assert view.isVisible()
+        view.close()
+        with qtbot.waitSignal(view.closed, timeout=5000):
+            view.menu.actions()[-1].trigger()
+        assert view.worker is None
+        tray.hide.assert_called()
+    finally:
+        if view.worker:
+            view.quit_server()
+            qtbot.waitUntil(lambda: view.worker is None)
 
 
 def test_panel_starts_tls_and_locks_database(qtbot, tmp_path, tls_files):

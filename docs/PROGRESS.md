@@ -55,7 +55,8 @@
 - [M7.2b — Restauración local](sprints/M7/M7.2b_Report.md) completa la opción A. 91 pruebas exitosas. [Procedimiento](../START_HERE.md).
 - [M7.3 — Panel local HTTPS](sprints/M7/M7.3_Report.md) verificado con 94 pruebas.
 - [M7.4 — Mantenimiento desde el panel](sprints/M7/M7.4_Report.md) verificado con 95 pruebas.
-- Sigue M7.5, bandeja e inicio opcional del servidor en Windows.
+- [M7.5a — Bandeja del servidor](sprints/M7/M7.5a_Report.md) verificada con 96 pruebas. Bandeja simulada y servidor HTTPS real en loopback.
+- M7.5b pendiente de autorización explícita para implementar el inicio opcional del servidor en Windows. M8 sin iniciar.
 
 ## Seguimiento de la revisión independiente hasta `d2f634d`
 
