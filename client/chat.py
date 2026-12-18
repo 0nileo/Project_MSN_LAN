@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
 )
 
 from client.artwork import artwork, avatar
-from client.emoticons import EMOTICONS, display_text
+from client.emoticons import GRAPHIC, TOKEN, TranscriptDelegate, picker
 from client.formatting import FormatBar, message_font, safe_style
 from client.views import Shell, label
 
@@ -61,6 +61,8 @@ class Chat(Shell):
         self.older = QPushButton("Ver mensajes anteriores")
         self.older.hide()
         self.log = QListWidget()
+        self.log.setItemDelegate(TranscriptDelegate(self.log))
+        self.log.setResizeMode(QListWidget.ResizeMode.Adjust)
         self.latest = QPushButton("Mensajes nuevos ↓")
         self.latest.hide()
         self.latest.clicked.connect(self.scroll_end)
@@ -98,12 +100,7 @@ class Chat(Shell):
         self.input.textChanged.connect(self.update_length)
         buttons = QHBoxLayout()
         self.emoticons = QPushButton("Emoticones")
-        picker = QMenu(self.emoticons)
-        for shortcut, (symbol, title) in EMOTICONS.items():
-            action = picker.addAction(f"{symbol}   {title}   {shortcut}")
-            action.setData(symbol)
-        picker.triggered.connect(self.insert_emoticon)
-        self.emoticons.setMenu(picker)
+        picker(self.emoticons, self.insert_emoticon)
         buttons.addWidget(self.emoticons)
         buttons.addWidget(self.nudge)
         buttons.addStretch()
@@ -148,8 +145,15 @@ class Chat(Shell):
             self.vibration.setKeyValueAt(step / 7, origin + QPoint(dx, 0))
         self.vibration.start()
 
-    def insert_emoticon(self, action):
-        self.input.insertPlainText(action.data())
+    def insert_emoticon(self, shortcut):
+        cursor = self.input.textCursor()
+        doc = self.input.document()
+        start, end = cursor.selectionStart(), cursor.selectionEnd()
+        if start and not doc.characterAt(start - 1).isspace():
+            shortcut = " " + shortcut
+        if end < doc.characterCount() - 1 and not doc.characterAt(end).isspace():
+            shortcut += " "
+        self.input.insertPlainText(shortcut)
         self.input.setFocus()
 
     def load_background(self, key):
@@ -244,7 +248,9 @@ class Chat(Shell):
         self.ids.add(mid)
         stamp = datetime.fromtimestamp(message["created_at"]).strftime("%d/%m %H:%M")
         who = self.peer if incoming else "Yo"
-        row = QListWidgetItem(f"{who}   ·   {stamp}\n{display_text(message['text'])}")
+        row = QListWidgetItem(f"{who}   ·   {stamp}\n{message['text']}")
+        if TOKEN.search(message["text"]):
+            row.setData(GRAPHIC, True)
         row.setData(Qt.ItemDataRole.UserRole, mid)
         style = safe_style(message.get("style"))
         row.setFont(message_font(style))

@@ -78,6 +78,7 @@ El responsable informó una primera prueba funcional exitosa entre dos PCs. Qued
 - [UX-005a — Composición retro y avatares](sprints/R1/UX-005a_Report.md) verificada localmente.
 - [R1 preliminar](sprints/R1/R1_Report.md) con 107 pruebas aprobadas y ambos ejecutables generados.
 - [UX-001 — Burbuja local](sprints/R1/UX-001_Report.md) pendiente de autorización de redistribución pública del audio.
+- [UX-004 — Anime Retro](sprints/R1/UX-004_Report.md) verificado con 16 gráficos y texto original.
 
 ## Seguimiento de la revisión independiente hasta `d2f634d`
 

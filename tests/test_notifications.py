@@ -39,7 +39,7 @@ def test_popup_matrix_hover_preview_and_expiry(manager, qtbot):
     QApplication.processEvents()
     assert foreground.isActiveWindow()
     assert popup.preview.textFormat() == Qt.TextFormat.PlainText
-    assert popup.preview.text() == "<b>Hola</b> 🙂"
+    assert popup.preview.text() == "<b>Hola</b> :)"
     assert popup.windowFlags() & Qt.WindowType.WindowDoesNotAcceptFocus
     assert popup.testAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
     assert not popup.editor.isVisible()

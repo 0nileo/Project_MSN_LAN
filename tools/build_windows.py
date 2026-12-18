@@ -16,7 +16,7 @@ def main():
     dist = ROOT / "dist"
     work.mkdir(exist_ok=True)
     dist.mkdir(exist_ok=True)
-    output = Path(mkdtemp(prefix="MSN-LAN-R1-preview-", dir=dist))
+    output = Path(mkdtemp(prefix="MSN-LAN-R1-", dir=dist))
     print(f"Output: {output}", flush=True)
     env = dict(os.environ, PYINSTALLER_CONFIG_DIR=str(work / "cache"))
     for name, entry in (

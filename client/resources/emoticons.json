@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "pack": "MSN LAN Anime Retro",
+  "default_size_px": 19,
+  "emoticons": [
+    {
+      "id": "smile",
+      "label": "Sonrisa",
+      "triggers": [
+        ":)",
+        ":-)"
+      ],
+      "file": "png_19/smile.png"
+    },
+    {
+      "id": "laugh",
+      "label": "Carcajada",
+      "triggers": [
+        ":D",
+        ":-D"
+      ],
+      "file": "png_19/laugh.png"
+    },
+    {
+      "id": "wink",
+      "label": "Guiño",
+      "triggers": [
+        ";)",
+        ";-)"
+      ],
+      "file": "png_19/wink.png"
+    },
+    {
+      "id": "surprise",
+      "label": "Sorpresa",
+      "triggers": [
+        ":-O",
+        ":O"
+      ],
+      "file": "png_19/surprise.png"
+    },
+    {
+      "id": "tongue",
+      "label": "Lengua",
+      "triggers": [
+        ":P",
+        ":-P"
+      ],
+      "file": "png_19/tongue.png"
+    },
+    {
+      "id": "cool",
+      "label": "Gafas",
+      "triggers": [
+        "(H)"
+      ],
+      "file": "png_19/cool.png"
+    },
+    {
+      "id": "angry",
+      "label": "Enojo",
+      "triggers": [
+        ":@",
+        ":-@"
+      ],
+      "file": "png_19/angry.png"
+    },
+    {
+      "id": "confused",
+      "label": "Confusión",
+      "triggers": [
+        ":S",
+        ":-S"
+      ],
+      "file": "png_19/confused.png"
+    },
+    {
+      "id": "blush",
+      "label": "Vergüenza",
+      "triggers": [
+        ":$",
+        ":-$"
+      ],
+      "file": "png_19/blush.png"
+    },
+    {
+      "id": "sad",
+      "label": "Tristeza",
+      "triggers": [
+        ":(",
+        ":-("
+      ],
+      "file": "png_19/sad.png"
+    },
+    {
+      "id": "cry",
+      "label": "Llanto",
+      "triggers": [
+        ":'("
+      ],
+      "file": "png_19/cry.png"
+    },
+    {
+      "id": "angel",
+      "label": "Ángel",
+      "triggers": [
+        "(A)"
+      ],
+      "file": "png_19/angel.png"
+    },
+    {
+      "id": "nerd",
+      "label": "Nerd",
+      "triggers": [
+        "8-|"
+      ],
+      "file": "png_19/nerd.png"
+    },
+    {
+      "id": "heart",
+      "label": "Corazón",
+      "triggers": [
+        "(L)"
+      ],
+      "file": "png_19/heart.png"
+    },
+    {
+      "id": "broken_heart",
+      "label": "Corazón roto",
+      "triggers": [
+        "(U)"
+      ],
+      "file": "png_19/broken_heart.png"
+    },
+    {
+      "id": "star",
+      "label": "Estrella",
+      "triggers": [
+        "(*)"
+      ],
+      "file": "png_19/star.png"
+    }
+  ]
+}

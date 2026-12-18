@@ -25,6 +25,15 @@ def main():
 
         from PySide6.QtNetwork import QSslSocket
 
+        from client.emoticons import PACK, image
+
+        if any(
+            image(entry["id"], size).isNull()
+            for entry in PACK
+            for size in (19, 32, 128)
+        ):
+            return 1
+
         with wave.open(str(BUBBLE)) as sound:
             if not sound.getnframes():
                 return 1

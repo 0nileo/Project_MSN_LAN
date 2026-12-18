@@ -3,7 +3,6 @@ from hashlib import sha256
 from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtWidgets import QMenu
 
-from client.emoticons import display_text
 from client.popups import Popup, position_popups
 
 
@@ -110,7 +109,7 @@ class NotificationManager(QObject):
         if kind == "message":
             preview = "Nuevo mensaje"
             if self.options["preview"].isChecked():
-                preview = display_text(" ".join(text.split())[:100])
+                preview = " ".join(text.split())[:100]
         popup.refresh(preview)
         position_popups(self.popups.values())
         if not popup.isVisible():
