@@ -2,17 +2,26 @@ from collections import deque
 from datetime import datetime
 
 from PySide6.QtCore import QEvent, Qt, QTimer, Signal
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QActionGroup, QColor
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QListWidget,
     QListWidgetItem,
+    QMenu,
     QPlainTextEdit,
     QPushButton,
 )
 
 from client.formatting import FormatBar, message_font, safe_style
 from client.views import Shell, label
+
+BACKGROUNDS = {
+    "default": "Blanco",
+    "sky": "Cielo",
+    "mint": "Menta",
+    "lilac": "Lila",
+    "sunset": "Atardecer",
+}
 
 
 class Composer(QPlainTextEdit):
@@ -30,6 +39,7 @@ class Composer(QPlainTextEdit):
 
 class Chat(Shell):
     visible_messages = Signal(list)
+    background_changed = Signal(str)
 
     def __init__(self, name):
         super().__init__(name)
@@ -38,6 +48,17 @@ class Chat(Shell):
         self.older = QPushButton("Ver mensajes anteriores")
         self.older.hide()
         self.log = QListWidget()
+        self.options.setText("Fondo")
+        self.options.show()
+        menu = QMenu(self.options)
+        self.options.setMenu(menu)
+        self.backgrounds = QActionGroup(menu)
+        for key, title in BACKGROUNDS.items():
+            action = menu.addAction(title)
+            action.setCheckable(True)
+            action.setData(key)
+            self.backgrounds.addAction(action)
+        self.backgrounds.triggered.connect(self.choose_background)
         self.log.setWordWrap(True)
         self.log.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
         self.log.setTextElideMode(Qt.TextElideMode.ElideNone)
@@ -82,6 +103,21 @@ class Chat(Shell):
         self.typing_timeout = QTimer(self, interval=5000, singleShot=True)
         self.typing_timeout.timeout.connect(self.indicator.clear)
         self.typing_pause = QTimer(self, interval=2500, singleShot=True)
+
+    def load_background(self, key):
+        if not isinstance(key, str) or key not in BACKGROUNDS:
+            key = "default"
+        for action in self.backgrounds.actions():
+            if action.data() == key:
+                action.setChecked(True)
+        self.log.setProperty("backgroundName", key)
+        self.log.style().unpolish(self.log)
+        self.log.style().polish(self.log)
+        self.log.viewport().update()
+
+    def choose_background(self, action):
+        self.load_background(action.data())
+        self.background_changed.emit(action.data())
 
     def update_length(self):
         size = len(self.input.toPlainText())

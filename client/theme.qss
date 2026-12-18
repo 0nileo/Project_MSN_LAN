@@ -23,3 +23,15 @@ QPushButton:disabled, QPushButton#primary:disabled { color:#627b91; background:#
 QListWidget::item { padding:6px; border-radius:4px; }
 QListWidget::item:selected { background:#c6e6ff; color:#113b5c; }
 QToolButton:checked { background:#b7e0ff; border:1px solid #3478aa; border-radius:4px; }
+QListWidget[backgroundName="sky"] {
+    background: qlineargradient(x1:0,y1:0,x2:0.3,y2:1,stop:0 #acdfff,stop:1 #f6fcff);
+}
+QListWidget[backgroundName="mint"] {
+    background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #bcecdc,stop:1 #f1ffde);
+}
+QListWidget[backgroundName="lilac"] {
+    background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #d4c6ff,stop:1 #fceaff);
+}
+QListWidget[backgroundName="sunset"] {
+    background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #ffc8ba,stop:1 #fff3c9);
+}

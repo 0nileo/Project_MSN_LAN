@@ -516,10 +516,14 @@ class Desktop(QObject):
             scope = sha256(
                 f"{server}/{self.recovery.login}/{name}".encode()
             ).hexdigest()
-            key = f"chat/{scope}/style"
-            chat.format_bar.load(self.settings.value(key))
+            key = f"chat/{scope}"
+            chat.format_bar.load(self.settings.value(f"{key}/style"))
             chat.format_bar.changed.connect(
-                lambda style: self.settings.setValue(key, style)
+                lambda style: self.settings.setValue(f"{key}/style", style)
+            )
+            chat.load_background(self.settings.value(f"{key}/background"))
+            chat.background_changed.connect(
+                lambda value: self.settings.setValue(f"{key}/background", value)
             )
             remember_geometry(self.settings, chat, f"{self.recovery.login}/{name}")
             self.chats[name] = chat

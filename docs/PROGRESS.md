@@ -33,14 +33,18 @@
 - [M4.3 — Conversaciones](sprints/M4/M4.3_Report.md) probadas en ambos sentidos.
 - [M4.4 — Integración con Windows](sprints/M4/M4.4_Report.md) completa la aceptación local automatizada de M4. La interacción real con la bandeja, las credenciales, el inicio de sesión de Windows y dos PCs queda pendiente de verificación manual.
 
-## M5 — Personalization en curso
+## M5 — Personalization
 
 - [M5.1 — Cambio de contraseña](sprints/M5/M5.1_Report.md) implementado con renovación automática de sesión y conservación de los chats.
 - [M5.2 — Perfil visible](sprints/M5/M5.2_Report.md) verificado con persistencia y actualización de contactos en vivo.
 - [M5.3 — Avatares](sprints/M5/M5.3_Report.md) implementada y verificada localmente. 50 pruebas pasaron. Se retomó el flujo autónomo tras la revisión independiente hasta `d2f634d`.
 - [M5.4 — Grupos privados](sprints/M5/M5.4_Report.md) implementada. 53 pruebas exitosas. Pendiente comprobar el gesto nativo de arrastre en Windows.
 - [M5.5 — Formato compartido](sprints/M5/M5.5_Report.md) verificado con 54 pruebas. Migración SQLite v10.
-- Pendientes fondos. M6 a M8 sin iniciar. Sin autorización para push ni publicación.
+- [M5.6 — Fondos privados](sprints/M5/M5.6_Report.md) completa la aceptación local de M5. 56 pruebas exitosas.
+
+## M6 — MSN Experience en curso
+
+- Siguiente tarea M6.1, emoticones. M7 y M8 sin iniciar. Sin autorización para push ni publicación.
 
 ## Seguimiento de la revisión independiente hasta `d2f634d`
 
