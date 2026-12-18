@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QSystemTrayIcon,
 )
 
+from client.windows import Startup
 from server.admin import AdminPanel
 from server.admin_tasks import restore_offline
 from server.backups import snapshots
@@ -36,6 +37,115 @@ def panel(qtbot, tmp_path, tls_files):
         view.port.setValue(sock.getsockname()[1])
     view.show()
     return view
+
+
+def test_server_startup_is_separate_and_opt_in(qtbot, tmp_path, tls_files):
+    fake = QSettings(str(tmp_path / "registry.ini"), QSettings.Format.IniFormat)
+    client = Startup(fake)
+    client.change(True)
+    view = panel(qtbot, tmp_path, tls_files)
+    view.attach_startup(fake)
+    assert not view.auto.isChecked() and not view.auto.isEnabled()
+    assert not fake.contains(view.startup.key)
+    view.create = True
+    view.start_button.click()
+    try:
+        qtbot.waitUntil(view.stop_button.isEnabled)
+        assert view.auto.isEnabled() and not fake.contains(view.startup.key)
+        view.auto.click()
+        assert client.enabled() and view.startup.enabled()
+        command = fake.value(view.startup.key)
+        assert "pythonw.exe" in command and "admin.py" in command
+        assert command.endswith("--background") and " -I " in command
+        assert str(tmp_path) not in command
+    finally:
+        view.quit_server()
+        qtbot.waitUntil(lambda: view.worker is None)
+
+    restarted = AdminPanel(view.settings)
+    qtbot.addWidget(restarted)
+    restarted.attach_startup(fake)
+    restarted.attach_tray(Mock())
+    assert restarted.auto.isChecked()
+    restarted.launch(background=True)
+    try:
+        qtbot.waitUntil(restarted.stop_button.isEnabled)
+        assert not restarted.isVisible()
+        url = f"https://127.0.0.1:{restarted.port.value()}/health"
+        ca = ssl.create_default_context(cafile=str(tls_files[0]))
+        assert httpx.get(url, verify=ca, trust_env=False).status_code == 200
+        restarted.show_panel()
+        restarted.auto.click()
+        assert not fake.contains(view.startup.key) and client.enabled()
+        assert restarted.worker.isRunning()
+    finally:
+        restarted.quit_server()
+        qtbot.waitUntil(lambda: restarted.worker is None)
+
+
+def test_startup_preserves_foreign_entries_and_shows_errors(qtbot, tmp_path, tls_files):
+    fake = QSettings(str(tmp_path / "registry.ini"), QSettings.Format.IniFormat)
+    view = panel(qtbot, tmp_path, tls_files)
+    for key, value in vars(view.config()).items():
+        view.settings.setValue(key, str(value))
+    view.attach_startup(fake)
+    fake.setValue(view.startup.key, "other")
+    view.auto.click()
+    assert not view.auto.isChecked()
+    assert "otra instalación" in view.result.text()
+    assert fake.value(view.startup.key) == "other"
+    fake.remove(view.startup.key)
+    view.auto.click()
+    view.hide()
+    view.attach_tray(Mock())
+    view.launch(background=True)
+    qtbot.waitUntil(lambda: view.worker is None)
+    assert view.isVisible() and "Falta" in view.status.text()
+    assert not view.config().database.exists()
+    view.quit_server()
+
+
+def test_startup_requires_complete_config_and_manual_consent(qtbot, tmp_path):
+    fake = QSettings(str(tmp_path / "registry.ini"), QSettings.Format.IniFormat)
+    settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
+    view = AdminPanel(settings)
+    qtbot.addWidget(view)
+    view.attach_startup(fake)
+    view.launch(background=True)
+    assert view.worker is None and not fake.allKeys()
+    view.startup.change(True)
+    settings.setValue("days", "broken")
+    second = AdminPanel(settings)
+    qtbot.addWidget(second)
+    second.attach_startup(fake)
+    second.launch(background=True)
+    assert second.worker is None and second.isVisible()
+    assert "incompleta" in second.status.text()
+    second.auto.click()
+    assert not fake.allKeys()
+
+
+def test_startup_manual_launch_does_not_boot_and_no_tray_stays_visible(
+    qtbot, tmp_path, tls_files
+):
+    fake = QSettings(str(tmp_path / "registry.ini"), QSettings.Format.IniFormat)
+    view = panel(qtbot, tmp_path, tls_files)
+    with connect(view.config().database):
+        pass
+    for key, value in vars(view.config()).items():
+        view.settings.setValue(key, str(value))
+    view.attach_startup(fake)
+    view.auto.click()
+    view.launch(background=False)
+    assert view.isVisible() and view.worker is None
+    view.hide()
+    view.launch(background=True)
+    try:
+        qtbot.waitUntil(view.stop_button.isEnabled)
+        assert view.isVisible()
+    finally:
+        view.quit_server()
+        qtbot.waitUntil(lambda: view.worker is None)
 
 
 def test_tray_keeps_https_live_and_explicit_quit_stops_it(qtbot, tmp_path, tls_files):

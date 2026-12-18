@@ -1,4 +1,5 @@
 import ctypes
+import sys
 from unittest.mock import Mock
 
 import pytest
@@ -7,6 +8,7 @@ from PySide6.QtCore import QSettings
 from client.credentials import Credentials, _Credential
 from client.desktop import Desktop
 from client.windows import Startup, WindowsShell, startup_command
+from shared.windows_startup import launch_command
 
 
 def test_credential_marshalling_with_simulated_windows_api(monkeypatch):
@@ -43,6 +45,17 @@ def test_credential_marshalling_with_simulated_windows_api(monkeypatch):
     api.CredFree.assert_called_once()
     store.forget(profile)
     api.CredDeleteW.assert_called_once_with(store.target(profile), 1, 0)
+
+
+def test_startup_command_quotes_paths_in_both_modes(monkeypatch, tmp_path):
+    folder = tmp_path / "MSN LAN"
+    script = folder / "server" / "admin.py"
+    monkeypatch.setattr(sys, "executable", str(folder / "python.exe"))
+    command = launch_command(script, "--background")
+    assert command == f'"{folder / "pythonw.exe"}" -I "{script}" --background'
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(folder / "Servidor.exe"))
+    assert launch_command(script, "--background") == f'"{sys.executable}" --background'
 
 
 def test_startup_is_opt_in_and_preserves_other_installations(tmp_path):

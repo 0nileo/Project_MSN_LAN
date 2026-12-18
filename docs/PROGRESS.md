@@ -56,7 +56,11 @@
 - [M7.3 — Panel local HTTPS](sprints/M7/M7.3_Report.md) verificado con 94 pruebas.
 - [M7.4 — Mantenimiento desde el panel](sprints/M7/M7.4_Report.md) verificado con 95 pruebas.
 - [M7.5a — Bandeja del servidor](sprints/M7/M7.5a_Report.md) verificada con 96 pruebas. Bandeja simulada y servidor HTTPS real en loopback.
-- M7.5b pendiente de autorización explícita para implementar el inicio opcional del servidor en Windows. M8 sin iniciar.
+- [M7.5b — Inicio opcional](sprints/M7/M7.5b_Report.md) completa la aceptación local de M7 con 101 pruebas. Registro simulado. Sin activación en Windows.
+
+## M8 — Release
+
+- Pendiente confirmar el hardware y el criterio de rendimiento de RNF-02. Pruebas finales en dos PCs Windows pendientes.
 
 ## Seguimiento de la revisión independiente hasta `d2f634d`
 

@@ -21,6 +21,12 @@ Para restaurar desde el panel, detener el servidor, revisar la retención, pulsa
 
 Cuando Windows ofrece bandeja del sistema, cerrar el panel oculta la ventana y limpia el código visible. El servidor sigue activo. Pulsar el icono para volver al panel o elegir **Detener y salir** para finalizar. Sin bandeja, cerrar el panel también detiene el servidor tras finalizar los trabajos pendientes.
 
+### Inicio opcional del servidor
+
+Después del primer arranque correcto, el panel permite marcar **Iniciar el servidor al entrar en Windows**. Está desmarcado por defecto. Solo afecta al usuario actual y es independiente del cliente. Al entrar en la sesión de Windows se usa la última configuración guardada correctamente. Con bandeja disponible el servidor queda en segundo plano. Si el arranque falla o falta la bandeja, aparece el panel.
+
+Desmarcar la casilla desactiva futuros arranques sin detener la instancia activa. Desactivarla antes de mover el programa o su .venv. La ejecución manual abre el panel para que el operador inicie el servidor. El arranque automático requiere que el usuario entre en Windows y que la IP configurada ya esté disponible.
+
 ## Personalizar y responder
 
 En el chat, elegí **Fondo** para cambiar el color local. Los controles sobre el editor cambian el formato que compartís al enviar. Usá **Emoticones** o escribí atajos separados por espacios, como ` :)` y `(L)`.

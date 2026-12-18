@@ -7,6 +7,7 @@ from pathlib import Path
 from PySide6.QtCore import QSettings, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
@@ -23,8 +24,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 from server.admin_tasks import AdminTask
 from server.control import ServerSettings, ServerThread
+from shared.windows_startup import RunEntry, launch_command
 
 
 class AdminPanel(QWidget):
@@ -37,6 +42,7 @@ class AdminPanel(QWidget):
         self.task = None
         self.exiting = False
         self.tray = None
+        self.auto = None
         self.create = False
         self.setWindowTitle("MSN LAN · Administración local")
         self.setMinimumWidth(520)
@@ -119,6 +125,55 @@ class AdminPanel(QWidget):
         self.expire.timeout.connect(self.clear_secret)
         self.clear_secret()
         self.update_actions()
+
+    def attach_startup(self, registry):
+        self.startup = RunEntry(
+            registry,
+            "ProjectMSNLANServer",
+            launch_command(Path(__file__), "--background"),
+        )
+        self.auto = QCheckBox("Iniciar el servidor al entrar en Windows")
+        self.auto.setToolTip("Usa la última configuración iniciada correctamente.")
+        self.auto.setChecked(self.startup.enabled())
+        self.auto.setEnabled(self.auto.isChecked() or self.has_saved_config())
+        self.auto.clicked.connect(self.toggle_startup)
+        self.column.addWidget(self.auto)
+
+    def has_saved_config(self):
+        try:
+            port = int(self.settings.value("port", ""))
+            days = int(self.settings.value("days", ""))
+        except TypeError, ValueError:
+            return False
+        return (
+            self.settings.status() == QSettings.Status.NoError
+            and 1 <= port <= self.port.maximum()
+            and 1 <= days <= self.days.maximum()
+            and all(self.settings.value(name) for name in (*self.paths, "host"))
+        )
+
+    def toggle_startup(self, enabled):
+        try:
+            self.startup.change(enabled)
+        except OSError as error:
+            self.auto.setChecked(self.startup.enabled())
+            self.result.setText(str(error))
+        else:
+            self.result.setText(
+                "Se iniciará con la última configuración guardada."
+                if enabled
+                else "Inicio automático desactivado."
+            )
+        self.auto.setEnabled(self.auto.isChecked() or self.has_saved_config())
+
+    def launch(self, background):
+        if background and self.auto is not None and self.auto.isChecked():
+            if self.has_saved_config():
+                self.start_server()
+            else:
+                self.status.setText("Configuración incompleta. Revisá el servidor.")
+        if not self.worker or not self.tray:
+            self.show()
 
     def attach_tray(self, tray):
         self.tray = tray
@@ -325,6 +380,8 @@ class AdminPanel(QWidget):
         self.status.setText(f"Servidor activo · https://{cfg.host}:{cfg.port}")
         if self.settings.status() != QSettings.Status.NoError:
             self.status.setText("Servidor activo. No se pudo guardar la configuración.")
+        elif self.auto is not None:
+            self.auto.setEnabled(True)
         if self.tray:
             self.tray.setToolTip(self.status.text())
         self.stop_button.setEnabled(True)
@@ -385,9 +442,15 @@ def main():
     panel = AdminPanel(settings)
     app.setQuitOnLastWindowClosed(False)
     panel.closed.connect(app.quit)
+    registry = QSettings(
+        r"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run",
+        QSettings.Format.NativeFormat,
+    )
+    registry.setFallbacksEnabled(False)
+    panel.attach_startup(registry)
     if QSystemTrayIcon.isSystemTrayAvailable():
         panel.attach_tray(QSystemTrayIcon(panel))
-    panel.show()
+    panel.launch("--background" in sys.argv)
     sys.exit(app.exec())
 
 

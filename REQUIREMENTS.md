@@ -34,6 +34,7 @@
 | RNF-10 | Modularidad, testabilidad, separación de UI/red/lógica, configuración externa, Ruff y Pytest, decisiones justificadas. |
 
 ## Detalles de comportamiento preaprobados y revisables
+- RF-14. El inicio opcional del servidor se aplica al iniciar sesión el usuario de Windows. Está desactivado por defecto. Solo el usuario puede activarlo desde el panel. Verificar la implementación con un registro simulado.
 - RF-15. Restauración con opción A aprobada. Conservar contraseñas vigentes solo para cuentas cuya identidad se pueda verificar contra la base actual. Las demás quedan bloqueadas hasta que el usuario elija una nueva contraseña con un código individual, temporal y de un solo uso emitido por el administrador local. Invalidar sesiones, invitaciones y códigos anteriores. El flujo se limita a cuentas restauradas.
 - RF-02. Para cambiar la contraseña se exige la actual y una sesión vigente. El cambio exitoso reemplaza el token de forma atómica y mantiene al usuario conectado con su disponibilidad y preferencia de recordar sesión. El token anterior deja de ser válido. Un rechazo por contraseña incorrecta no afecta a la sesión vigente.
 - Primera conexión del cliente por archivo importable entregado por el administrador por un medio de confianza. Incluye dirección LAN, puerto y certificado público de la CA. No distribuir claves privadas ni credenciales. La configuración de confianza se limita al cliente.

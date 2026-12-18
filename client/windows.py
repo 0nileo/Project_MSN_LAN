@@ -1,13 +1,12 @@
 import ctypes
 import hashlib
-import subprocess
-import sys
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QObject, QSettings, Qt
+from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
 
 from client.views import avatar
+from shared.windows_startup import RunEntry, launch_command
 
 
 def notifications_allowed():
@@ -36,39 +35,12 @@ def play_sound(kind):
 
 
 def startup_command():
-    if getattr(sys, "frozen", False):
-        args = [sys.executable]
-    else:
-        args = [
-            str(Path(sys.executable).with_name("pythonw.exe")),
-            "-I",
-            str(Path(__file__).resolve().with_name("__main__.py")),
-        ]
-    return subprocess.list2cmdline(args)
+    return launch_command(Path(__file__).with_name("__main__.py"))
 
 
-class Startup:
-    key = "ProjectMSNLAN"
-
+class Startup(RunEntry):
     def __init__(self, registry):
-        self.registry = registry
-
-    def enabled(self):
-        return self.registry.value(self.key, "") == startup_command()
-
-    def change(self, enable):
-        if self.registry.contains(self.key) and not self.enabled():
-            raise OSError("La entrada pertenece a otra instalación.")
-        if enable:
-            self.registry.setValue(self.key, startup_command())
-        elif self.enabled():
-            self.registry.remove(self.key)
-        self.registry.sync()
-        if (
-            self.registry.status() != QSettings.Status.NoError
-            or self.enabled() != enable
-        ):
-            raise OSError("Windows no pudo cambiar el inicio automático.")
+        super().__init__(registry, "ProjectMSNLAN", startup_command())
 
 
 class WindowsShell(QObject):
