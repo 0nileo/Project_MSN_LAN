@@ -44,7 +44,8 @@
 
 ## M6 — MSN Experience en curso
 
-- Siguiente tarea M6.1, emoticones. M7 y M8 sin iniciar. Sin autorización para push ni publicación.
+- [M6.1 — Emoticones clásicos](sprints/M6/M6.1_Report.md) verificada con 69 pruebas. Timeout WSS no reproducido al repetir.
+- Sigue M6.2, política de avisos, sonidos y zumbidos.
 
 ## Seguimiento de la revisión independiente hasta `d2f634d`
 

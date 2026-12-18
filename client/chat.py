@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QPushButton,
 )
 
+from client.emoticons import EMOTICONS, display_text
 from client.formatting import FormatBar, message_font, safe_style
 from client.views import Shell, label
 
@@ -80,6 +81,14 @@ class Chat(Shell):
         self.length = label("0 / 4000", "hint")
         self.input.textChanged.connect(self.update_length)
         buttons = QHBoxLayout()
+        self.emoticons = QPushButton("Emoticones")
+        picker = QMenu(self.emoticons)
+        for shortcut, (symbol, title) in EMOTICONS.items():
+            action = picker.addAction(f"{symbol}   {title}   {shortcut}")
+            action.setData(symbol)
+        picker.triggered.connect(self.insert_emoticon)
+        self.emoticons.setMenu(picker)
+        buttons.addWidget(self.emoticons)
         buttons.addWidget(self.nudge)
         buttons.addStretch()
         buttons.addWidget(self.length)
@@ -103,6 +112,10 @@ class Chat(Shell):
         self.typing_timeout = QTimer(self, interval=5000, singleShot=True)
         self.typing_timeout.timeout.connect(self.indicator.clear)
         self.typing_pause = QTimer(self, interval=2500, singleShot=True)
+
+    def insert_emoticon(self, action):
+        self.input.insertPlainText(action.data())
+        self.input.setFocus()
 
     def load_background(self, key):
         if not isinstance(key, str) or key not in BACKGROUNDS:
@@ -162,7 +175,7 @@ class Chat(Shell):
         self.ids.add(mid)
         stamp = datetime.fromtimestamp(message["created_at"]).strftime("%d/%m %H:%M")
         who = self.peer if incoming else "Yo"
-        row = QListWidgetItem(f"{who}   ·   {stamp}\n{message['text']}")
+        row = QListWidgetItem(f"{who}   ·   {stamp}\n{display_text(message['text'])}")
         row.setData(Qt.ItemDataRole.UserRole, mid)
         style = safe_style(message.get("style"))
         row.setFont(message_font(style))
