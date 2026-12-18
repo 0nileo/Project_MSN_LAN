@@ -1,11 +1,15 @@
 import logging
 import re
 from pathlib import Path
+from threading import Lock
 from uuid import uuid4
 
 from server.database import connect
 from server.identity import current_login
 from shared.avatars import decode_avatar, encode_avatar
+
+# Versions are immutable. A snapshot needs old files until it has copied them.
+avatar_cleanup = Lock()
 
 
 def avatar_path(database: Path, version: str) -> Path:
@@ -54,7 +58,8 @@ def replace_avatar(database: Path, token: str, content: bytes | None) -> dict:
         raise
     if old:
         try:
-            avatar_path(database, old).unlink(missing_ok=True)
+            with avatar_cleanup:
+                avatar_path(database, old).unlink(missing_ok=True)
         except OSError:
             logging.getLogger(__name__).warning("Previous avatar cleanup failed")
     return {"login": login, "avatar_version": version}

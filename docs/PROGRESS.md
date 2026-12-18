@@ -50,7 +50,8 @@
 
 ## M7 — Server Admin
 
-- Sigue M7.1, backups consistentes y rotación. M8 sin iniciar.
+- [M7.1 — Backups consistentes y rotación](sprints/M7/M7.1_Report.md) verificada con 80 pruebas. Se conservan las tres últimas copias.
+- M7.2 requiere definir cómo tratar contraseñas antiguas al restaurar. Pendientes la restauración, administración local, bandeja e inicio opcional del servidor. M8 sin iniciar.
 
 ## Seguimiento de la revisión independiente hasta `d2f634d`
 

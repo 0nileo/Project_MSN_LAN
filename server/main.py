@@ -8,6 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from server.auth_api import auth_router
+from server.backups import periodic_backup
 from server.groups import group_router
 from server.history import NotParticipant
 from server.history_api import history_router
@@ -23,11 +24,12 @@ def create_app(database: Path) -> FastAPI:
         await asyncio.to_thread(cleanup, database)
         stop = asyncio.Event()
         task = asyncio.create_task(periodic_cleanup(database, stop))
+        backup = asyncio.create_task(periodic_backup(database, stop))
         try:
             yield
         finally:
             stop.set()
-            await task
+            await asyncio.gather(task, backup)
 
     app = FastAPI(title="Project MSN LAN", lifespan=lifespan)
     app.include_router(auth_router(database))
