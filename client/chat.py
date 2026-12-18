@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QPushButton,
 )
 
+from client.formatting import FormatBar, message_font, safe_style
 from client.views import Shell, label
 
 
@@ -43,6 +44,7 @@ class Chat(Shell):
         self.log.setSpacing(2)
         self.indicator = label("", "hint")
         self.input = Composer()
+        self.format_bar = FormatBar(self.input)
         self.input.setPlaceholderText("Escribí un mensaje…")
         self.input.setMaximumHeight(100)
         self.failed = deque()
@@ -61,7 +63,14 @@ class Chat(Shell):
         buttons.addStretch()
         buttons.addWidget(self.length)
         buttons.addWidget(self.send)
-        for item in (self.older, self.log, self.indicator, self.notice, self.input):
+        for item in (
+            self.older,
+            self.log,
+            self.indicator,
+            self.notice,
+            self.format_bar,
+            self.input,
+        ):
             self.column.addWidget(item, int(item is self.log))
         self.column.addLayout(buttons)
         self.ids = set()
@@ -83,15 +92,17 @@ class Chat(Shell):
         self.length.setText(f"{size} / 4000")
         self.send.setEnabled(0 < size <= 4000)
 
-    def keep_failed(self, text):
-        self.failed.append(text)
+    def keep_failed(self, text, style):
+        self.failed.append((text, style))
         self.restore.setText(f"Recuperar texto no enviado ({len(self.failed)})")
         self.restore.show()
         self.update_length()
 
     def restore_failed(self):
         if self.failed and not self.input.toPlainText():
-            self.input.setPlainText(self.failed.popleft())
+            text, style = self.failed.popleft()
+            self.format_bar.load(style)
+            self.input.setPlainText(text)
             self.restore.setVisible(bool(self.failed))
             self.restore.setText(f"Recuperar texto no enviado ({len(self.failed)})")
             self.input.setFocus()
@@ -117,6 +128,9 @@ class Chat(Shell):
         who = self.peer if incoming else "Yo"
         row = QListWidgetItem(f"{who}   ·   {stamp}\n{message['text']}")
         row.setData(Qt.ItemDataRole.UserRole, mid)
+        style = safe_style(message.get("style"))
+        row.setFont(message_font(style))
+        row.setForeground(QColor(style["color"]))
         row.setBackground(QColor("#edf6ff" if incoming else "#e6f7ed"))
         if incoming and message.get("unread", True):
             self.pending.add(mid)

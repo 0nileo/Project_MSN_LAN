@@ -8,6 +8,7 @@ from websockets.sync.client import connect as ws_connect
 
 from server.database import connect
 from server.invitations import issue_invitation
+from shared.formatting import DEFAULT_STYLE
 
 
 def receive(socket):
@@ -23,8 +24,15 @@ def send(socket, kind, payload, request_id="a1"):
 
 
 def check_private_messages(alice, bob, path):
-    payload = {"recipient": "bob", "text": "uno\ndos"}
+    style = {**DEFAULT_STYLE, "bold": True, "size": 16}
+    payload = {"recipient": "bob", "text": "uno\ndos", "style": style}
     for bad in (
+        {**payload, "style": {**style, "font": "url(file:///secret)"}},
+        {**payload, "style": {**style, "background": "#ffffff"}},
+        {**payload, "style": {**style, "bold": 1}},
+        {**payload, "style": {**style, "size": 10.0}},
+        {**payload, "style": {**style, "size": 900}},
+        {**payload, "style": {**style, "color": "#ffffff"}},
         {**payload, "sender": "bob"},
         {**payload, "text": "x" * 4001},
         {**payload, "recipient": "missing"},
@@ -41,9 +49,15 @@ def check_private_messages(alice, bob, path):
     assert incoming["type"] == "message"
     assert incoming["payload"]["sender"] == "alice"
     assert incoming["payload"]["text"] == payload["text"]
+    assert incoming["payload"]["style"] == ack["payload"]["style"] == style
     assert incoming["payload"]["message_id"] == ack["payload"]["message_id"]
     retry = send(alice, "message.send", payload)
     assert retry["payload"] == ack["payload"]
+    reordered = dict(reversed(style.items()))
+    retry = send(alice, "message.send", {**payload, "style": reordered})
+    assert retry["payload"] == ack["payload"]
+    conflict = send(alice, "message.send", {**payload, "style": DEFAULT_STYLE})
+    assert conflict["payload"]["code"] == "id_conflict"
     conflict = send(alice, "message.send", {**payload, "text": "changed"})
     assert conflict["payload"]["code"] == "id_conflict"
     response = send(bob, "message.send", {"recipient": "alice", "text": "x" * 4000})

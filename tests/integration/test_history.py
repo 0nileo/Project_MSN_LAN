@@ -10,6 +10,7 @@ from server.invitations import issue_invitation
 from server.main import create_app
 from server.messaging import Message, MessageRejected, persist
 from server.retention import DAY, cleanup
+from shared.formatting import DEFAULT_STYLE
 
 
 @pytest.fixture
@@ -33,6 +34,23 @@ def api(path, token):
         base_url="https://localhost",
         headers={"Authorization": f"Bearer {token}"},
     )
+
+
+def test_style_survives_migration_and_sync(accounts):
+    path, tokens = accounts
+    old = deliver(path, tokens["alice"], "bob", "old")
+    with sqlite3.connect(path) as db:
+        db.execute("ALTER TABLE messages DROP COLUMN style")
+        db.execute("PRAGMA user_version = 9")
+    style = {**DEFAULT_STYLE, "underline": True}
+    msg = Message(recipient="bob", text="<b>literal</b>", style=style)
+    persist(path, tokens["alice"], "new", msg)
+    with api(path, tokens["bob"]) as client:
+        rows = client.get("/sync").json()["items"]
+        assert [row["style"] for row in rows] == [None, style]
+        assert rows[0]["text"] == "old"
+        route = f"/conversations/{old['conversation_id']}/messages"
+        assert client.get(route).json()["items"] == rows[::-1]
 
 
 def test_only_reported_incoming_messages_change_private_count(accounts):

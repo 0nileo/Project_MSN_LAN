@@ -92,12 +92,14 @@ def test_recover_failed_send_without_losing_new_draft(
     alice.contacts.people.itemActivated.emit(alice.contacts.people.item(0))
     chat = alice.chats["bob"]
     original = "Hola <b>Bob</b>\n¿Estás?"
+    chat.format_bar.buttons["italic"].click()
     with monkeypatch.context() as patch:
         patch.setattr(
             "server.realtime.persist", Mock(side_effect=sqlite3.OperationalError)
         )
         chat.input.setPlainText(original)
         chat.send.click()
+        chat.format_bar.buttons["italic"].click()
         chat.input.setPlainText("Otro borrador")
         qtbot.waitUntil(chat.restore.isVisible)
         assert not chat.restore.isEnabled()
@@ -107,6 +109,7 @@ def test_recover_failed_send_without_losing_new_draft(
     chat.input.clear()
     chat.restore.click()
     assert chat.input.toPlainText() == original
+    assert chat.format_bar.current()["italic"]
     assert not chat.restore.isVisible()
     chat.send.click()
     qtbot.waitUntil(lambda: bob.counts.get("alice") == 1)
@@ -229,6 +232,14 @@ def test_desktop_registration_directory_and_logout(qtbot, tmp_path, https_server
     alice.contacts.people.itemActivated.emit(alice.contacts.people.item(0))
     outgoing = alice.chats["bob"]
     assert outgoing.title.text() == "Roberto"
+    bar = outgoing.format_bar
+    bar.family.setCurrentText("Georgia")
+    bar.size_box.setCurrentText("14")
+    bar.color.setCurrentIndex(2)
+    for button in bar.buttons.values():
+        button.click()
+    alice.settings.sync()
+    assert outgoing.input.font().pointSize() == 14
     outgoing.input.setPlainText("<b>Prueba</b>\nSegunda línea")
     qtbot.keyClick(outgoing.input, Qt.Key.Key_Return)
     qtbot.waitUntil(lambda: bob.counts.get("alice") == 1)
@@ -238,6 +249,13 @@ def test_desktop_registration_directory_and_logout(qtbot, tmp_path, https_server
     incoming = bob.chats["alice"]
     qtbot.waitUntil(lambda: incoming.log.count() == 1)
     assert "<b>Prueba</b>\nSegunda línea" in incoming.log.item(0).text()
+    for chat in (outgoing, incoming):
+        row = chat.log.item(0)
+        assert row.font().pointSize() == 14
+        assert row.font().bold() and row.font().italic() and row.font().underline()
+        assert row.foreground().color().name() == "#1949aa"
+    assert not incoming.format_bar.current()["bold"]
+    style = bar.current()
     qtbot.waitUntil(lambda: bob.counts.get("alice") == 0)
     incoming.input.setPlainText("Respuesta")
     incoming.send.click()
@@ -263,6 +281,7 @@ def test_desktop_registration_directory_and_logout(qtbot, tmp_path, https_server
     alice.use_profile(profile)
     qtbot.waitUntil(alice.heartbeat.isActive)
     assert alice.recovery.login == "alice"
+    assert alice.chat_for("bob").format_bar.current() == style
     for user in (bob, alice):
         user.contacts.logout.click()
         qtbot.waitUntil(user.signin.isVisible)

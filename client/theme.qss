@@ -22,3 +22,4 @@ QPushButton:hover, QPushButton#primary:hover { border-color:#1b649c; background:
 QPushButton:disabled, QPushButton#primary:disabled { color:#627b91; background:#e3edf6; }
 QListWidget::item { padding:6px; border-radius:4px; }
 QListWidget::item:selected { background:#c6e6ff; color:#113b5c; }
+QToolButton:checked { background:#b7e0ff; border:1px solid #3478aa; border-radius:4px; }

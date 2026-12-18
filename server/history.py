@@ -1,3 +1,4 @@
+import json
 import sqlite3
 
 from server.identity import current_login
@@ -68,7 +69,7 @@ def page(
         params = (user, cursor or 0)
     rows = db.execute(
         """SELECT m.id, c.id, sender.login, recipient.login, m.body, m.created_at,
-                  m.client_id, m.sender_id != ? AND m.is_read = 0
+                  m.client_id, m.sender_id != ? AND m.is_read = 0, m.style
            FROM messages m JOIN conversations c ON c.id = m.conversation_id
            JOIN users sender ON sender.id = m.sender_id
            JOIN users recipient ON recipient.id =
@@ -88,6 +89,7 @@ def page(
             "created_at": row[5],
             "client_id": row[6],
             "unread": bool(row[7]),
+            "style": json.loads(row[8]) if row[8] else None,
         }
         for row in rows[:limit]
     ]

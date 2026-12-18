@@ -41,7 +41,7 @@ class Recovery:
         if request_id == self._ping:
             self._ping = None
 
-    def compose(self, recipient: str, text: str) -> dict:
+    def compose(self, recipient: str, text: str, style: dict | None = None) -> dict:
         if self._closed:
             raise RuntimeError("Session ended")
         key = uuid4().hex
@@ -51,6 +51,8 @@ class Recovery:
             "type": "message.send",
             "payload": {"recipient": recipient, "text": text},
         }
+        if style:
+            command["payload"]["style"] = style.copy()
         self._pending[key] = (time.monotonic(), command)
         return command
 

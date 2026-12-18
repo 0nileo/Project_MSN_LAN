@@ -1,3 +1,4 @@
+from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
 
@@ -411,7 +412,7 @@ class Desktop(QObject):
         payload = self.recovery.take_failed(key)
         if payload:
             chat = self.chat_for(payload["recipient"])
-            chat.keep_failed(payload["text"])
+            chat.keep_failed(payload["text"], payload.get("style"))
             return chat
         return self.chats.get(name, self.contacts)
 
@@ -511,6 +512,15 @@ class Desktop(QObject):
     def chat_for(self, name):
         if name not in self.chats:
             chat = Chat(name)
+            server = self.credentials.target(self.net.profile)
+            scope = sha256(
+                f"{server}/{self.recovery.login}/{name}".encode()
+            ).hexdigest()
+            key = f"chat/{scope}/style"
+            chat.format_bar.load(self.settings.value(key))
+            chat.format_bar.changed.connect(
+                lambda style: self.settings.setValue(key, style)
+            )
             remember_geometry(self.settings, chat, f"{self.recovery.login}/{name}")
             self.chats[name] = chat
             self.update_chat_title(name, chat)
@@ -542,7 +552,7 @@ class Desktop(QObject):
         text = chat.input.toPlainText()
         if not text.strip() or len(text) > 4000 or not self.recovery:
             return
-        command = self.recovery.compose(chat.peer, text)
+        command = self.recovery.compose(chat.peer, text, chat.format_bar.current())
         self.sending[command["id"]] = chat.peer
         chat.input.clear()
         if self.heartbeat.isActive():

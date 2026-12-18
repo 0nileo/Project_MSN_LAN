@@ -2,7 +2,7 @@ import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 9
+SCHEMA_VERSION = 10
 
 
 @contextmanager
@@ -115,4 +115,7 @@ def connect(path: Path):
                     PRIMARY KEY(group_id, user_id)
                 )""")
                 db.execute("PRAGMA user_version = 9")
+            if version < 10:
+                db.execute("ALTER TABLE messages ADD COLUMN style TEXT")
+                db.execute("PRAGMA user_version = 10")
         yield db
