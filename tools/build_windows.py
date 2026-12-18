@@ -45,6 +45,7 @@ def main():
         ]
         if entry.startswith("client/"):
             args.extend(["--add-data", f"{ROOT / 'client/theme.qss'}:."])
+            args.extend(["--add-data", f"{ROOT / 'client/resources'}:client/resources"])
         subprocess.run([*args, str(ROOT / entry)], cwd=ROOT, env=env, check=True)
         exe = output / name / f"{name}.exe"
         with TemporaryDirectory(dir=work) as folder:

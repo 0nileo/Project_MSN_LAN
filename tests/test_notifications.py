@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QApplication, QPushButton
 
 from client.chat import Chat
 from client.notifications import NotificationManager
-from client.windows import play_sound
+from client.windows import BUBBLE, NotificationAudio
 
 
 @pytest.fixture
@@ -148,12 +148,25 @@ def test_vibration_stays_inside_visible_chat(qtbot):
     assert chat.pos() == position
 
 
-def test_windows_audio_is_async_and_tolerates_device_loss(monkeypatch):
+def test_windows_audio_is_async_and_tolerates_device_loss(monkeypatch, qapp):
+    import wave
     import winsound
 
+    with wave.open(str(BUBBLE)) as sound:
+        assert sound.getparams()[:3] == (1, 2, 44100)
+        assert 0.2 < sound.getnframes() / sound.getframerate() < 0.25
+    effect = Mock()
+    effect.isPlaying.side_effect = [False, True]
+    monkeypatch.setattr("client.windows.QSoundEffect", lambda parent: effect)
+    audio = NotificationAudio(qapp)
+    assert effect.setSource.call_args.args[0].toLocalFile().endswith("bubble.wav")
     play = Mock(side_effect=RuntimeError)
     monkeypatch.setattr(winsound, "PlaySound", play)
-    for kind in ("connection", "message", "nudge"):
-        play_sound(kind)
-    assert len({call.args[0] for call in play.call_args_list}) == 3
+    for kind in ("connection", "message", "message", "nudge"):
+        audio.play(kind)
+    effect.play.assert_called_once_with()
+    assert [call.args[0] for call in play.call_args_list] == [
+        "SystemAsterisk",
+        "SystemExclamation",
+    ]
     assert all(call.args[1] & winsound.SND_ASYNC for call in play.call_args_list)

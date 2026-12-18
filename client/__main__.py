@@ -11,7 +11,7 @@ if __package__ in (None, "") and not getattr(sys, "frozen", False):
 from client.credentials import Credentials
 from client.desktop import Desktop
 from client.views import avatar
-from client.windows import Startup, WindowsShell, play_sound
+from client.windows import BUBBLE, NotificationAudio, Startup, WindowsShell
 
 
 def main():
@@ -21,7 +21,13 @@ def main():
     app.setWindowIcon(avatar())
     app.setStyleSheet(Path(__file__).with_name("theme.qss").read_text(encoding="utf-8"))
     if "--self-test" in sys.argv:
+        import wave
+
         from PySide6.QtNetwork import QSslSocket
+
+        with wave.open(str(BUBBLE)) as sound:
+            if not sound.getnframes():
+                return 1
 
         with TemporaryDirectory() as folder:
             settings = QSettings(
@@ -40,7 +46,8 @@ def main():
         "MSN LAN",
     )
     desktop = Desktop(settings, Credentials())
-    desktop.notifications.sound.connect(play_sound)
+    audio = NotificationAudio(app)
+    desktop.notifications.sound.connect(audio.play)
     registry = QSettings(
         r"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run",
         QSettings.Format.NativeFormat,

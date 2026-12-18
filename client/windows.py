@@ -2,7 +2,8 @@ import ctypes
 import hashlib
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtCore import QEvent, QObject, Qt, QUrl
+from PySide6.QtMultimedia import QSoundEffect
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
 
 from client.views import avatar
@@ -19,12 +20,28 @@ def notifications_allowed():
     return result == 0 and state.value == 5
 
 
+BUBBLE = Path(__file__).with_name("resources") / "bubble.wav"
+
+
+class NotificationAudio(QObject):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.bubble = QSoundEffect(self)
+        self.bubble.setSource(QUrl.fromLocalFile(str(BUBBLE)))
+
+    def play(self, kind):
+        if kind == "message":
+            if not self.bubble.isPlaying():
+                self.bubble.play()
+            return
+        play_sound(kind)
+
+
 def play_sound(kind):
     import winsound
 
     alias = {
         "connection": "SystemAsterisk",
-        "message": "SystemNotification",
         "nudge": "SystemExclamation",
     }
     try:
