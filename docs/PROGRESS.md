@@ -76,6 +76,7 @@ El responsable informó una primera prueba funcional exitosa entre dos PCs. Qued
 - [UX-002 — Contraseñas y confirmación de registro](sprints/R1/UX-002_Report.md) verificada localmente.
 
 - [UX-005a — Composición retro y avatares](sprints/R1/UX-005a_Report.md) verificada localmente.
+- [R1 preliminar](sprints/R1/R1_Report.md) con 107 pruebas aprobadas y ambos ejecutables generados. Faltan el MP3 y el ZIP original para completar UX-001, UX-004 y el acabado de UX-005.
 
 ## Seguimiento de la revisión independiente hasta `d2f634d`
 
