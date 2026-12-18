@@ -10,7 +10,7 @@ if __package__ in (None, ""):
 from client.credentials import Credentials
 from client.desktop import Desktop
 from client.views import avatar
-from client.windows import Startup, WindowsShell
+from client.windows import Startup, WindowsShell, play_sound
 
 
 def main():
@@ -26,6 +26,7 @@ def main():
         "MSN LAN",
     )
     desktop = Desktop(settings, Credentials())
+    desktop.notifications.sound.connect(play_sound)
     registry = QSettings(
         r"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run",
         QSettings.Format.NativeFormat,

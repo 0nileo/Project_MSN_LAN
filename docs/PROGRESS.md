@@ -45,7 +45,8 @@
 ## M6 — MSN Experience en curso
 
 - [M6.1 — Emoticones clásicos](sprints/M6/M6.1_Report.md) verificada con 69 pruebas. Timeout WSS no reproducido al repetir.
-- Sigue M6.2, política de avisos, sonidos y zumbidos.
+- [M6.2 — Política de avisos, sonidos y zumbidos](sprints/M6/M6.2_Report.md) verificada con 72 pruebas. Audio simulado.
+- Sigue M6.3, popup y Quick Reply.
 
 ## Seguimiento de la revisión independiente hasta `d2f634d`
 

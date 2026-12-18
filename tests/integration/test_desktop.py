@@ -218,6 +218,9 @@ def test_desktop_registration_directory_and_logout(qtbot, tmp_path, https_server
     stylesheet = Path("client/theme.qss").read_text(encoding="utf-8")
     alice.signin.setStyleSheet(stylesheet)
     alice.contacts.setStyleSheet(stylesheet)
+    sounds = []
+    alice.notifications.allowed = lambda: True
+    alice.notifications.sound.connect(sounds.append)
     sign_up(alice, tmp_path, "alice", qtbot)
     sign_up(bob, tmp_path, "bob", qtbot)
     qtbot.waitUntil(lambda: alice.names == ["bob"] and bob.names == ["alice"])
@@ -261,6 +264,7 @@ def test_desktop_registration_directory_and_logout(qtbot, tmp_path, https_server
     incoming.send.click()
     qtbot.waitUntil(lambda: outgoing.log.count() == 2)
     assert "Respuesta" in outgoing.log.item(1).text()
+    assert sounds == ["connection", "message"]
     incoming.showMinimized()
     outgoing.input.setPlainText("Pendiente")
     outgoing.send.click()
@@ -270,6 +274,7 @@ def test_desktop_registration_directory_and_logout(qtbot, tmp_path, https_server
     assert bob.counts["alice"] == 1
     bob.contacts.status.setCurrentIndex(bob.contacts.status.findData("away"))
     bob.change_status()
+    assert bob.notifications.status == "away"
     qtbot.waitUntil(lambda: alice.presence["bob"]["status"] == "away")
     outgoing.nudge.click()
     qtbot.waitUntil(lambda: incoming.log.count() == 4)
@@ -282,6 +287,8 @@ def test_desktop_registration_directory_and_logout(qtbot, tmp_path, https_server
     qtbot.waitUntil(alice.heartbeat.isActive)
     assert alice.recovery.login == "alice"
     assert alice.chat_for("bob").format_bar.current() == style
+    qtbot.waitUntil(lambda: alice.recovery.cursor >= 3)
+    assert sounds == ["connection", "message"]
     for user in (bob, alice):
         user.contacts.logout.click()
         qtbot.waitUntil(user.signin.isVisible)

@@ -1,3 +1,4 @@
+import ctypes
 import hashlib
 import subprocess
 import sys
@@ -7,6 +8,31 @@ from PySide6.QtCore import QEvent, QObject, QSettings, Qt
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
 
 from client.views import avatar
+
+
+def notifications_allowed():
+    # QUNS_ACCEPTS_NOTIFICATIONS. Defer on a locked desktop, full screen or error.
+    state = ctypes.c_int()
+    try:
+        result = ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state))
+    except AttributeError, OSError:
+        return False
+    return result == 0 and state.value == 5
+
+
+def play_sound(kind):
+    import winsound
+
+    alias = {
+        "connection": "SystemAsterisk",
+        "message": "SystemNotification",
+        "nudge": "SystemExclamation",
+    }
+    try:
+        winsound.PlaySound(alias[kind], winsound.SND_ALIAS | winsound.SND_ASYNC)
+    except RuntimeError:
+        # Audio devices can disappear while the chat is running.
+        pass
 
 
 def startup_command():

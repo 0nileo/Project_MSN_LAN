@@ -1,7 +1,7 @@
 from collections import deque
 from datetime import datetime
 
-from PySide6.QtCore import QEvent, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QPoint, QPropertyAnimation, Qt, QTimer, Signal
 from PySide6.QtGui import QActionGroup, QColor
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -46,6 +46,8 @@ class Chat(Shell):
         super().__init__(name)
         self.resize(480, 535)
         self.peer = name
+        self.vibration = QPropertyAnimation(self.picture, b"pos", self)
+        self.vibration.setDuration(360)
         self.older = QPushButton("Ver mensajes anteriores")
         self.older.hide()
         self.log = QListWidget()
@@ -112,6 +114,16 @@ class Chat(Shell):
         self.typing_timeout = QTimer(self, interval=5000, singleShot=True)
         self.typing_timeout.timeout.connect(self.indicator.clear)
         self.typing_pause = QTimer(self, interval=2500, singleShot=True)
+
+    def shake(self):
+        if not self.isVisible() or self.isMinimized():
+            return
+        if self.vibration.state() == QPropertyAnimation.State.Running:
+            return
+        origin = self.picture.pos()
+        for step, dx in enumerate((0, -6, 6, -5, 5, -3, 3, 0)):
+            self.vibration.setKeyValueAt(step / 7, origin + QPoint(dx, 0))
+        self.vibration.start()
 
     def insert_emoticon(self, action):
         self.input.insertPlainText(action.data())

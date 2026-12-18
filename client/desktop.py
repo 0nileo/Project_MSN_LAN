@@ -8,10 +8,11 @@ from PySide6.QtWidgets import QFileDialog, QMessageBox
 from client.avatars import Avatars
 from client.chat import Chat
 from client.network import Network
+from client.notifications import NotificationManager
 from client.profile import Profile
 from client.recovery import Recovery
 from client.views import Contacts, PasswordDialog, ProfileDialog, SignIn, avatar
-from client.windows import remember_geometry
+from client.windows import notifications_allowed, remember_geometry
 
 
 class Desktop(QObject):
@@ -21,6 +22,10 @@ class Desktop(QObject):
         self.credentials = credentials
         self.signin = SignIn()
         self.contacts = Contacts()
+        self.notifications = NotificationManager(
+            settings, self.contacts.alerts, notifications_allowed
+        )
+        self.notifications.shake.connect(self.shake_chat)
         self.password = PasswordDialog(self.contacts)
         self.profile = ProfileDialog(self.contacts)
         self.avatars = Avatars(self.profile)
@@ -347,6 +352,7 @@ class Desktop(QObject):
         elif path == "/auth/me":
             login = data["login"]
             self.recovery = Recovery(login)
+            self.notifications.load(self.credentials.target(self.net.profile), login)
             self.contacts.title.setText(login)
             self.signin.closing.emit()
             self.contacts.show()
@@ -427,6 +433,7 @@ class Desktop(QObject):
             self.heartbeat.start()
             self.presence = {s["login"]: s for s in data["presence"]}
             me = self.presence[self.recovery.login]
+            self.notifications.status = me["status"]
             self.contacts.status.setCurrentIndex(
                 self.contacts.status.findData(me["status"])
             )
@@ -437,6 +444,9 @@ class Desktop(QObject):
             self.contacts.people.busy = True
             self.net.request("/groups", self.token)
             self.sync()
+        elif kind == "presence.updated":
+            self.presence[self.recovery.login] = data
+            self.update_alert_status()
         elif kind == "session_ended" and not self.changing_password:
             self.reset("Tu sesión terminó o se inició en otro equipo.")
         elif kind == "pong":
@@ -451,6 +461,7 @@ class Desktop(QObject):
                 chat.log.addItem("• " + name + " te envió un zumbido.")
                 if chat.isVisible():
                     chat.log.scrollToBottom()
+                self.notifications.notify("nudge", name, data.get("silent", True))
             elif chat:
                 chat.indicator.setText(
                     f"{name} está escribiendo…" if data["active"] else ""
@@ -476,12 +487,20 @@ class Desktop(QObject):
             if data["status"] == "offline":
                 self.presence.pop(name, None)
             else:
+                if name not in self.presence:
+                    self.notifications.notify("connection", name)
                 self.presence[name] = data
                 if name not in self.names:
                     self.net.request("/profiles", self.token)
             self.render()
         elif kind in ("message", "message.persisted") and self.recovery.received(data):
             self.message(data)
+            if kind == "message":
+                self.notifications.notify("message", data["sender"])
+
+    def shake_chat(self, name):
+        if name in self.chats:
+            self.chats[name].shake()
 
     def message(self, data):
         incoming = data["sender"] != self.recovery.login
@@ -617,8 +636,22 @@ class Desktop(QObject):
             self.names, self.presence, self.counts, self.profiles, self.avatars.icons
         )
 
+    def update_alert_status(self):
+        if not self.heartbeat.isActive() or not self.recovery:
+            self.notifications.status = "offline"
+            return
+        confirmed = self.presence[self.recovery.login]["status"]
+        selected = self.contacts.status.currentData()
+        if "busy" in (confirmed, selected):
+            self.notifications.status = "busy"
+        elif "away" in (confirmed, selected):
+            self.notifications.status = "away"
+        else:
+            self.notifications.status = "online"
+
     def change_status(self):
         status = self.contacts.status.currentData()
+        self.update_alert_status()
         self.contacts.reason.setVisible(status == "busy")
         self.render()
         data = {"status": status}
@@ -647,6 +680,7 @@ class Desktop(QObject):
         if not self.recovery or self.retry.isActive() or self.changing_password:
             return
         self.heartbeat.stop()
+        self.notifications.status = "offline"
         self.reading.clear()
         self.contacts.notice.setText("Sin conexión. Reintentando…")
         for chat in self.chats.values():
@@ -674,6 +708,7 @@ class Desktop(QObject):
         self.net.request("/auth/logout", self.token, {})
 
     def stop(self):
+        self.notifications.status = "offline"
         self.contacts.people.reset_groups()
         self.avatars.clear()
         self.profile.photo.clear()

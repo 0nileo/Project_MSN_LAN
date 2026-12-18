@@ -216,6 +216,7 @@ class Contacts(Shell):
         self.profile = QPushButton("Mi perfil…")
         self.personal = label("", "hint")
         self.password = QPushButton("Cambiar contraseña…")
+        self.alerts = QPushButton("Avisos")
         self.logout = QPushButton("Cerrar sesión")
         for item in [
             self.personal,
@@ -226,6 +227,7 @@ class Contacts(Shell):
             self.groups,
             self.notice,
             self.profile,
+            self.alerts,
             self.password,
             self.logout,
         ]:
