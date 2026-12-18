@@ -60,6 +60,7 @@
 
 ## M8 — Release
 
+- [M8.1 — Veinte conexiones WSS](sprints/M8/M8.1_Report.md) verificadas en loopback con 40 mensajes, 40 reintentos y 102 pruebas exitosas.
 - Pendiente confirmar el hardware y el criterio de rendimiento de RNF-02. Pruebas finales en dos PCs Windows pendientes.
 
 ## Seguimiento de la revisión independiente hasta `d2f634d`
