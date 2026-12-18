@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QPushButton,
 )
 
+from client.artwork import artwork, avatar
 from client.emoticons import EMOTICONS, display_text
 from client.formatting import FormatBar, message_font, safe_style
 from client.views import Shell, label
@@ -43,8 +44,17 @@ class Chat(Shell):
     background_changed = Signal(str)
 
     def __init__(self, name):
-        super().__init__(name)
-        self.resize(480, 535)
+        super().__init__(name, portrait_in_header=False)
+        self.resize(620, 560)
+        self.banner.setObjectName("conversation")
+        self.title.setObjectName("peer")
+        self.picture.setPixmap(avatar("offline").pixmap(72, 72))
+        self.own_picture = label()
+        self.own_picture.setPixmap(avatar().pixmap(72, 72))
+        for photo in (self.picture, self.own_picture):
+            photo.setObjectName("portrait")
+            photo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            photo.setFixedSize(84, 84)
         self.peer = name
         self.vibration = QPropertyAnimation(self.picture, b"pos", self)
         self.vibration.setDuration(360)
@@ -69,7 +79,7 @@ class Chat(Shell):
         self.log.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
         self.log.setTextElideMode(Qt.TextElideMode.ElideNone)
         self.log.setSpacing(2)
-        self.indicator = label("", "hint")
+        self.indicator = label("", "typing")
         self.input = Composer()
         self.format_bar = FormatBar(self.input)
         self.input.setPlaceholderText("Escribí un mensaje…")
@@ -83,6 +93,7 @@ class Chat(Shell):
         self.send.setObjectName("primary")
         self.input.submitted.connect(self.send.click)
         self.nudge = QPushButton("Zumbido")
+        self.nudge.setIcon(artwork("nudge"))
         self.length = label("0 / 4000", "hint")
         self.input.textChanged.connect(self.update_length)
         buttons = QHBoxLayout()
@@ -98,16 +109,21 @@ class Chat(Shell):
         buttons.addStretch()
         buttons.addWidget(self.length)
         buttons.addWidget(self.send)
-        for item in (
-            self.older,
-            self.log,
-            self.latest,
-            self.indicator,
-            self.notice,
-            self.format_bar,
-            self.input,
-        ):
-            self.column.addWidget(item, int(item is self.log))
+        self.column.addWidget(self.older)
+        transcript = QHBoxLayout()
+        transcript.addWidget(self.log, 1)
+        transcript.addWidget(self.picture, 0, Qt.AlignmentFlag.AlignTop)
+        self.column.addLayout(transcript, 1)
+        self.column.addWidget(self.latest)
+        status = QHBoxLayout()
+        status.addWidget(self.indicator, 1)
+        status.addWidget(self.notice)
+        self.column.addLayout(status)
+        self.column.addWidget(self.format_bar)
+        compose = QHBoxLayout()
+        compose.addWidget(self.input, 1)
+        compose.addWidget(self.own_picture)
+        self.column.addLayout(compose)
         self.column.addLayout(buttons)
         self.ids = set()
         self.newest = 0

@@ -1,4 +1,14 @@
 # UX/UI
+
+## Revisión R1
+
+El chat abre en los últimos mensajes y vuelve al final al enviar. Si el usuario está leyendo arriba, una recepción conserva su posición y ofrece **Mensajes nuevos ↓**. Paginar conserva la fila visible. El indicador de navegación es independiente de la lectura privada.
+
+El acceso, registro, recuperación y cambio de contraseña usan un ojo dentro de cada campo. La contraseña empieza oculta y se vuelve a ocultar al vaciar el campo o cerrar la vista. Registro y recuperación requieren repetirla en el cliente.
+
+Los grupos conservan sus secciones plegables. Las acciones secundarias ocupan dos filas. Cada chat muestra el avatar del contacto junto al historial y el propio junto al editor. La barra de formato se mantiene compacta, con indicador de escritura separado. La paleta y los controles se definen en `client/theme.qss` y la iconografía original se dibuja en `client/artwork.py`.
+
+## Criterios generales
 Referencia MSN Messenger 6.2: interfaz compacta, celestes y degradados suaves, iconos de presencia, avatares, ventanas de conversación independientes. Mejoras modernas de usabilidad, escalado, accesibilidad y legibilidad. Recursos originales o licenciados, sin redistribuir recursos propietarios de Microsoft. QSS y recursos separados del comportamiento. UI español; código inglés.
 
 Ventanas: login (recordar sesión), registro por invitación, contactos (directorio, grupos plegables, contadores conectados/total, Sin agrupar), conversación independiente (historial, avatares, editor, formato, emoticones, zumbido, indicador escritura), perfil, recorte de avatar, configuración, gestión de grupos y administración local del servidor.

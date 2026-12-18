@@ -1,5 +1,5 @@
 from PySide6.QtCore import QMimeData, Qt, Signal
-from PySide6.QtGui import QDrag
+from PySide6.QtGui import QColor, QDrag
 from PySide6.QtWidgets import (
     QInputDialog,
     QListWidget,
@@ -75,6 +75,8 @@ class GroupList(QListWidget):
                     f"{arrow}  {section['name']}   ({online}/{len(names)})", self
                 )
                 heading.setData(GROUP, gid)
+                heading.setBackground(QColor("#d6eaff"))
+                heading.setForeground(QColor("#15487e"))
                 heading.setFlags(heading.flags() & ~Qt.ItemFlag.ItemIsDragEnabled)
                 font = heading.font()
                 font.setBold(True)

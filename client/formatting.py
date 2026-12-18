@@ -29,8 +29,10 @@ class FormatBar(QWidget):
     def __init__(self, editor):
         super().__init__()
         self.editor = editor
+        self.setObjectName("formatBar")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setContentsMargins(4, 3, 4, 3)
         layout.setSpacing(4)
         self.family = QComboBox()
         self.family.addItems(FONTS)
@@ -59,10 +61,16 @@ class FormatBar(QWidget):
             button.setAccessibleName(name)
             button.setToolTip(name)
             button.setCheckable(True)
+            button.setObjectName(key)
+            if key == "underline":
+                font = button.font()
+                font.setUnderline(True)
+                button.setFont(font)
             button.clicked.connect(self.edit)
             layout.addWidget(button)
             self.buttons[key] = button
         self.load(DEFAULT_STYLE)
+        layout.addStretch()
 
     def load(self, value):
         style = safe_style(value)

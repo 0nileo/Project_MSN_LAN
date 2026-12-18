@@ -285,6 +285,8 @@ def test_avatar_live_cache(qtbot, tmp_path, https_server):
         qtbot.waitUntil(lambda: "bob" in user.avatars.icons)
     picture = alice.chats["bob"].picture.pixmap().toImage()
     assert picture.pixelColor(10, 10).red() > 240
+    own = bob.chat_for("alice").own_picture.pixmap().toImage()
+    assert own == picture
     bob.profile.remove_avatar.click()
     for user in (bob, alice):
         qtbot.waitUntil(lambda: "bob" not in user.avatars.icons)

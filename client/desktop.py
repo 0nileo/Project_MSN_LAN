@@ -646,7 +646,11 @@ class Desktop(QObject):
         icon = self.avatars.icons.get(name) or avatar(
             self.presence.get(name, {}).get("status", "offline")
         )
-        chat.picture.setPixmap(icon.pixmap(50, 50))
+        chat.picture.setPixmap(icon.pixmap(72, 72))
+        me = self.recovery.login
+        own = self.avatars.icons.get(me) or avatar(self.contacts.status.currentData())
+        chat.own_picture.setPixmap(own.pixmap(72, 72))
+        chat.own_picture.setToolTip("Tu avatar")
         display = self.profiles.get(name, {}).get("display_name", name)
         chat.title.setText(display)
         chat.setWindowTitle(f"{display} ({name}) · MSN LAN")
@@ -662,6 +666,7 @@ class Desktop(QObject):
             self.profile.photo.setPixmap(icon.pixmap(80, 80))
             self.contacts.title.setText(own.get("display_name", login))
             self.contacts.personal.setText(own.get("personal_message", ""))
+            self.contacts.personal.setVisible(bool(self.contacts.personal.text()))
         for name, chat in self.chats.items():
             self.update_chat_title(name, chat)
         self.contacts.render(

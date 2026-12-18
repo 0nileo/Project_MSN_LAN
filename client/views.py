@@ -1,5 +1,4 @@
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -12,6 +11,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from client.artwork import artwork, avatar
 from client.groups import GroupList
 from client.password_field import PasswordField
 
@@ -21,26 +21,6 @@ STATES = {
     "busy": "No disponible",
     "offline": "Desconectado",
 }
-COLORS = {
-    "online": "#279542",
-    "away": "#db8613",
-    "busy": "#cc424d",
-    "offline": "#8297ac",
-}
-
-
-def avatar(status="online") -> QIcon:
-    image = QPixmap(64, 64)
-    image.fill(Qt.GlobalColor.transparent)
-    with QPainter(image) as painter:
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor("#ffffff"))
-        painter.drawEllipse(2, 2, 60, 60)
-        painter.setBrush(QColor(COLORS[status]))
-        painter.drawRoundedRect(12, 34, 40, 21, 10, 10)
-        painter.drawEllipse(20, 8, 24, 24)
-    return QIcon(image)
 
 
 def label(text="", name=""):
@@ -54,25 +34,29 @@ def label(text="", name=""):
 class Shell(QWidget):
     closing = Signal()
 
-    def __init__(self, title):
+    def __init__(self, title, *, portrait_in_header=True):
         super().__init__()
         self.setWindowTitle(title + " · MSN LAN")
         self.setWindowIcon(avatar())
         self.setObjectName("shell")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.column = QVBoxLayout(self)
-        self.column.setContentsMargins(18, 18, 18, 16)
-        self.column.setSpacing(9)
-        header = QHBoxLayout()
+        self.column.setContentsMargins(10, 10, 10, 10)
+        self.column.setSpacing(6)
+        self.banner = QWidget()
+        self.banner.setObjectName("banner")
+        header = QHBoxLayout(self.banner)
+        header.setContentsMargins(9, 6, 9, 6)
         self.picture = label()
         self.picture.setPixmap(avatar().pixmap(50, 50))
         self.title = label(title, "brand")
-        header.addWidget(self.picture)
+        if portrait_in_header:
+            header.addWidget(self.picture)
         header.addWidget(self.title, 1)
         self.options = QPushButton("Menú")
         self.options.hide()
         header.addWidget(self.options)
-        self.column.addLayout(header)
+        self.column.addWidget(self.banner)
         self.notice = label("", "notice")
 
     def closeEvent(self, event):
@@ -83,6 +67,8 @@ class Shell(QWidget):
 class SignIn(Shell):
     def __init__(self):
         super().__init__("MSN LAN")
+        self.picture.setPixmap(artwork("chat").pixmap(52, 52))
+        self.column.setContentsMargins(18, 16, 18, 16)
         self.setMinimumWidth(340)
         self.resize(360, 450)
         self.server = label("Importá el archivo de conexión para empezar.", "hint")
@@ -96,6 +82,7 @@ class SignIn(Shell):
         self.remember = QCheckBox("Recordar sesión en este equipo")
         self.submit = QPushButton("Iniciar sesión")
         self.submit.setObjectName("primary")
+        self.submit.setIcon(avatar())
         self.toggle = QPushButton("Crear una cuenta")
         self.toggle.setCheckable(True)
         self.recover = QPushButton("Recuperar cuenta restaurada")
@@ -229,31 +216,34 @@ class Contacts(Shell):
         self.reason.hide()
         self.counter = label("", "hint")
         self.people = GroupList()
+        self.people.setObjectName("directory")
+        self.people.setIconSize(QSize(32, 32))
         self.groups = QPushButton("Grupos…")
         self.groups.clicked.connect(
             lambda: self.people.show_menu(
                 self.groups.mapToGlobal(self.groups.rect().bottomLeft())
             )
         )
-        self.profile = QPushButton("Mi perfil…")
+        self.profile = QPushButton("Perfil…")
         self.personal = label("", "hint")
-        self.password = QPushButton("Cambiar contraseña…")
+        self.password = QPushButton("Contraseña…")
         self.alerts = QPushButton("Avisos")
         self.logout = QPushButton("Cerrar sesión")
-        for item in [
-            self.personal,
-            self.status,
-            self.reason,
-            self.counter,
-            self.people,
-            self.groups,
-            self.notice,
-            self.profile,
-            self.alerts,
-            self.password,
-            self.logout,
-        ]:
+        self.counter.setObjectName("counter")
+        self.personal.setVisible(False)
+        for item in [self.personal, self.status, self.reason, self.counter]:
             self.column.addWidget(item)
+        self.column.addWidget(self.people, 1)
+        self.column.addWidget(self.notice)
+        for actions in (
+            (self.profile, self.groups, self.alerts),
+            (self.password, self.logout),
+        ):
+            strip = QHBoxLayout()
+            for button in actions:
+                button.setObjectName("compact")
+                strip.addWidget(button, 1)
+            self.column.addLayout(strip)
 
     def render(self, names, presence, counts, profiles, icons):
         contacts = {}
