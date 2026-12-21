@@ -96,3 +96,4 @@ El responsable informó una primera prueba funcional exitosa entre dos PCs. Qued
 - [P1.2 — Recursos y licencias](sprints/P1/P1.2_Report.md) Bloqueada la redistribución. Ver [avisos](../THIRD_PARTY_NOTICES.md).
 - [P1.3 — Documentación bilingüe](sprints/P1/P1.3_Report.md) Capturas con datos ficticios. M8.6 permanece en [TESTING.md](../TESTING.md).
 - [P1.4 — Versionado](sprints/P1/P1.4_Report.md) Propuesta v0.2.0 en c7350f3. Sin tag ni declaración de estabilidad.
+- [P1.5 — Validación final](sprints/P1/P1.5_Report.md) Instalación limpia verificada. [Publicación bloqueada y decisiones pendientes](PUBLICATION_REPORT.md).
