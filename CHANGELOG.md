@@ -4,6 +4,9 @@ Las entradas se ordenan de la versión más reciente a la más antigua. La [pol�
 
 ## Sin publicar
 
+- Guías en inglés y español con capturas de demostración, inventario de terceros y revisión de privacidad.
+- Exclusiones adicionales de perfiles locales y copias. Corrección del temporizador en la prueba de recuperación del panel.
+
 ## v0.2.0 — Sprint R1
 
 ### Agregado
