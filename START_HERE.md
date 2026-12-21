@@ -1,10 +1,12 @@
 # Cómo continuar
 
-Para usar las carpetas de ejecutables de Windows, consultá la [instalación local](README.md). Los comandos con Python de esta guía son para desarrollo y herramientas administrativas.
+Para usar las carpetas de ejecutables de Windows, consultá la [instalación local](README.es.md). Los comandos con Python de esta guía son para desarrollo y herramientas administrativas.
+
+Copiá la carpeta completa MSN-LAN-Server al equipo servidor y MSN-LAN-Client a cada equipo cliente. Conservá _internal junto a cada ejecutable. Para actualizar, desactivá antes el inicio automático y cerrá ambas aplicaciones. Conservá la instalación anterior y los datos hasta comprobar la nueva. Si falla la conexión revisá IP, puerto, acceso desde la subred, hora del equipo, vigencia del certificado, SAN y CA importada.
 
 ## Ejecutar el cliente en Windows
 
-Desde la raíz, ejecutar `.\.venv\Scripts\python.exe -m client`. El cliente puede abrirse sin servidor. Para conversar, configurar primero el [servidor HTTPS/WSS](docs/sprints/M1/M1.3_Report.md) con una CA propia y un certificado con SAN para la IP usada. Agregar `--ws websockets-sansio --ws-max-size 65536`. La dirección `127.0.0.1` solo sirve para pruebas en el mismo equipo. La configuración de red entre dos PCs se verifica en M8.
+Desde la raíz, ejecutar `.\.venv\Scripts\python.exe -m client`. El cliente puede abrirse sin servidor. Para conversar, configurar primero el [servidor HTTPS/WSS](docs/sprints/M1/M1.3_Report.md) con una CA propia y un certificado con SAN para la IP usada. Si se ejecuta Uvicorn directamente, agregar `--ws websockets-sansio --ws-max-size 65536`. La dirección `127.0.0.1` solo sirve para pruebas en el mismo equipo. La configuración de red entre dos PCs se verifica en M8.
 
 1. Generar el [archivo de conexión](docs/sprints/M4/M4.1_Report.md) con el certificado público de la CA. Compartir el archivo por un canal confiable y verificar la huella por otro medio.
 2. Importar la conexión, registrar una cuenta con una [invitación local](docs/sprints/M1/M1.1_Report.md) y entrar. Usar una invitación distinta por cuenta.

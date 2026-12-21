@@ -1,53 +1,77 @@
 # Project MSN LAN
 
-[Historial de versiones](CHANGELOG.md) · [Política de versionado](docs/VERSIONING.md)
+[Español](README.es.md) · [Architecture](ARCHITECTURE.md) · [Changelog](CHANGELOG.md)
 
-Para consultar la versión, abrí **Menú → Acerca de** en el inicio de sesión o la lista de contactos. En el panel del servidor usá **Acerca de** junto a los controles de inicio y detención.
+A Windows desktop messenger for a private local network. One PC hosts the server. People on the LAN can chat in separate windows, leave messages for offline contacts and reply from a notification. Once installed, the system works without Internet access. The interface is in Spanish.
 
-Mensajería privada entre equipos Windows de la misma red local. El servidor guarda perfiles, grupos e historial en SQLite y los avatares en disco. El cliente permite conversar en ventanas independientes, usar emoticones y zumbidos y responder desde avisos. El funcionamiento normal es local y usa HTTPS y WSS.
+| Contacts and presence | Quick Reply |
+| --- | --- |
+| ![Luna's contacts grouped by project with two unread messages from Sol](docs/screenshots/contacts.png) | ![Sol asks to test offline and Luna drafts a reply](docs/screenshots/quick-reply.png) |
 
-**Estado de M8** · El responsable confirmó la primera conversación entre dos PCs. Se verificaron [20 conexiones locales](docs/sprints/M8/M8.1_Report.md). Tras la [primera medición](docs/sprints/M8/M8.2_Report.md) se ajustó la persistencia del servidor del panel. Consultá los [resultados con WAL](docs/sprints/M8/M8.5_Report.md). Sigue pendiente completar la matriz de M8.6 sin Internet.
+Both screenshots show the Qt client with fictional accounts and messages.
 
-**[Sprint R1](docs/sprints/R1/R1_Report.md)** · Para pruebas locales. El selector inserta atajos como `:)`, `(A)` y `(L)`. Separalos con espacios o saltos de línea. Se guardan como texto y se muestran como imágenes en el historial. Si estás leyendo mensajes anteriores, usá «Mensajes nuevos ↓» para volver al final. El aviso de mensaje usa una burbuja local y respeta las preferencias de sonido. Queda pendiente acreditar los derechos del audio antes de cualquier distribución pública.
+## What it does
 
-## Instalación local en Windows x64
+- Invitation-only registration, revocable sessions, profiles, avatars and private contact groups.
+- One-to-one conversations with typing indicators, formatted text, emoticons, nudges and a custom notification effect. Availability settings control interruptions.
+- Paginated history, private unread counts and automatic reconnection. The server checks message identifiers to prevent duplicate sends during retries.
+- Local administration for invitations, retention, backups and recovery.
 
-1. Usá una compilación de confianza. Copiá la carpeta completa `MSN-LAN-Server` a la PC que alojará el servidor y una copia de `MSN-LAN-Client` a cada PC que usará el chat. Conservá `_internal` junto a cada ejecutable. Las carpetas incluyen el intérprete de Python.
-2. Elegí una IPv4 privada estable del servidor, por ejemplo `192.168.1.10`, y un puerto disponible, por ejemplo `8443`. La dirección `127.0.0.1` sirve únicamente en la misma PC. Limitá el acceso al puerto a la subred privada. Evitá reenvíos de puertos y exposición a Internet. La aplicación no configura el firewall.
-3. Prepará una CA local de confianza y un certificado de servidor en PEM con esa IP en el SAN. Guardá la clave privada PEM del servidor sin contraseña en una carpeta con acceso restringido. Mantené la clave de la CA separada. El administrador debe contar con estos archivos antes de iniciar el servidor.
-4. Abrí `MSN-LAN-Server.exe`, creá una base en una carpeta privada fuera de la instalación, seleccioná el certificado del servidor y su clave, y configurá la IP, el puerto y la retención. Pulsá **Iniciar servidor** y comprobá que figure activo. Mantené una única instancia sobre esa base. Creá una invitación por cuenta.
-5. Desde el entorno de desarrollo, el administrador puede generar el archivo de conexión con el certificado **público** de la CA. Ajustá las rutas, la IP y el puerto del ejemplo.
+## How it works
 
-```powershell
-.\.venv\Scripts\python.exe -m client.profile --host 192.168.1.10 --port 8443 --ca certs/ca.pem --output conexion.json
-```
+The [PySide6 client](client/) uses Qt Widgets and a Model–View–Presenter design. Signals and slots connect views to asynchronous networking. HTTPS handles account actions, media and history. A secure WebSocket carries messages and presence updates.
 
-6. Entregá el JSON por un medio confiable y la invitación en privado. En `MSN-LAN-Client.exe`, importá la conexión y contrastá la huella SHA-256 con el administrador por otro medio antes de aceptarla. Registrate, iniciá sesión y abrí un contacto con doble clic.
-7. Probá el envío en ambos sentidos. Si falla la conexión, revisá la dirección, el puerto, el acceso desde la subred, la hora del equipo, la vigencia del certificado, su SAN y la CA importada. Mantené activa la validación TLS.
+The [FastAPI server](server/) runs as a single Uvicorn worker. It validates requests with Pydantic, hashes passwords with Argon2id and commits messages to SQLite before acknowledging them. SQLite runs in WAL mode on local disk. Avatars are stored separately. See the [architecture decisions](docs/adr/) and [shared code](shared/).
 
-**Uso y mantenimiento** · En [START_HERE.md](START_HERE.md) se explican la bandeja, el inicio opcional, los avisos, las copias y la recuperación. La retención predeterminada es de 30 días e incluye mensajes sin leer. El administrador con acceso al disco puede leer el historial. Protegé también los backups, que pueden contener mensajes ya vencidos. Para actualizar, desactivá antes el inicio automático, cerrá ambas aplicaciones y conservá la instalación anterior y los datos hasta comprobar la nueva.
+**Scope and limitations** — Windows x64, one server per database and one active session per account. Groups organize contacts. Chats have two participants. TLS protects traffic in transit. There is no end-to-end encryption. Anyone with sufficient disk access can read stored messages. The default retention period is 30 days, including unread messages. Protect backups, which can retain expired messages.
 
-## Desarrollo y compilación
+## Install from source
 
-En la raíz, usá una `.venv` de CPython 3.14.8 x64 con las versiones de [pyproject.toml](pyproject.toml) y [pylock.toml](pylock.toml). La reconstrucción del entorno requiere acceso a los paquetes. Las pruebas TLS usan OpenSSL disponible en PATH o en la instalación de Git para Windows.
+Use CPython 3.14.8 x64 and PowerShell in a fresh checkout on each development PC. Package downloads require network access. The [lockfile](pylock.toml) includes runtime, desktop, test and build dependencies for this platform.
 
-```powershell
+~~~powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install pip==26.3.1
+.\.venv\Scripts\python.exe -m pip install --only-binary=:all: --no-deps -r pylock.toml
 .\.venv\Scripts\python.exe -m pip check
+~~~
+
+## Run on a private LAN
+
+1. Choose a stable private IPv4 address and an available port. Restrict access to the private subnet. Never forward the port to the Internet. For one PC only, use `127.0.0.1` throughout.
+2. Prepare a trusted local CA and a PEM server certificate with the exact IP in its subject alternative name. Restrict access to the unencrypted PEM server key. Keep the CA private key separate. Launch the admin panel on the host.
+
+~~~powershell
+.\.venv\Scripts\python.exe -m server.admin
+~~~
+
+3. Create a database in a private local folder outside the checkout. Select the certificate and server key, enter the address and port, then click **Iniciar servidor**. Create one invitation per account with **Crear invitación**.
+4. In a second terminal, export the connection profile using the **public CA certificate**. Replace the example address, port and path. Choose a new output file for each export.
+
+~~~powershell
+.\.venv\Scripts\python.exe -m client.profile --host 192.168.1.10 --port 8443 --ca certs/ca.pem --output conexion.json
+~~~
+
+5. Transfer the profile through a trusted channel and send invitations privately. On each PC run `.\.venv\Scripts\python.exe -m client`. Choose **Importar conexión**, confirm the SHA-256 fingerprint with the administrator through another channel, then **Crear una cuenta**. Sign in with different accounts and double-click a contact. Keep TLS verification enabled.
+
+See [Windows operations and recovery](START_HERE.md) for tray behavior, backups and restoration.
+
+## Verify and build
+
+TLS tests use OpenSSL from PATH or the standard Git for Windows installation. Run in a separate PowerShell session.
+
+~~~powershell
+$env:QT_QPA_PLATFORM = "offscreen"
 .\.venv\Scripts\python.exe -m pytest -q --tb=short
 .\.venv\Scripts\python.exe -m ruff check .
 .\.venv\Scripts\python.exe -m ruff format --check .
-.\.venv\Scripts\python.exe tools/build_windows.py
-```
+Remove-Item Env:QT_QPA_PLATFORM
+~~~
 
-El último comando genera `dist/MSN-LAN-vX.Y.Z` según [shared/version.py](shared/version.py). Se detiene si ya existe esa ruta. Antes de crear la carpeta final ejecuta ambas aplicaciones con `--self-test` en modo offscreen, con preferencias temporales. Son ejecutables locales sin firma. El administrador todavía necesita la herramienta de desarrollo para generar el JSON inicial.
+For a local build, run `.\.venv\Scripts\python.exe tools/build_windows.py`. PyInstaller builds two folders under `dist/MSN-LAN-vX.Y.Z` and checks both entry points. Keep each folder intact, including `_internal`. Existing versions are never overwritten.
 
-## Comprobación pendiente en dos PCs
+**Development status** — The [0.x series](docs/VERSIONING.md) is under development. Full offline testing on two physical PCs and LAN performance measurements [remain open](TESTING.md). Local tests cannot establish those results.
 
-Usá cuentas y mensajes ficticios. Registrá versión, CPU, RAM, almacenamiento, conexión de red y resultados por equipo sin incluir secretos ni contenido del chat.
+## Development process
 
-- Con la LAN activa y sin Internet, instalá las carpetas, probá el rechazo de una CA equivocada y repetí con la correcta. Verificá registro, inicio, cambio de cuenta y revocación de una sesión anterior.
-- Comprobá conversación bidireccional, lectura con foco, arrastre de contactos, bandeja, sonido, escalado, pantalla completa, estados silenciosos y respuesta rápida.
-- En un entorno de prueba autorizado, interrumpí la conexión y reiniciá el servidor y el router. Comprobá recuperación del historial y ausencia de duplicados. Probá una copia y su restauración en otro directorio.
-- Medí el arranque y la RAM por proceso y registrá mediana, p95 y máximo. Para la entrega entre PCs usá una referencia temporal común y documentá su precisión. Los relojes monotónicos de PCs diferentes tienen orígenes independientes. Contrastá los resultados con [RNF-02](REQUIREMENTS.md) y registrá los fallos.
-
-La [estrategia de pruebas](TESTING.md) y el [roadmap](ROADMAP.md) definen los criterios de cierre.
+The human product owner defines requirements, reviews the work and controls release decisions. OpenAI Codex assisted with implementation, debugging, automated tests and documentation. [Development reports](docs/PROGRESS.md) record evidence and pending manual checks. Technical completion does not imply human sign-off.
