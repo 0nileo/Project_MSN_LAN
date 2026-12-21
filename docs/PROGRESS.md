@@ -93,7 +93,8 @@ El responsable informó una primera prueba funcional exitosa entre dos PCs. Qued
 
 - [P1.5a — Temporizador en la prueba del panel](sprints/P1/P1.5a_Report.md) El fallo encontrado al validar P1 se corrigió sin tocar el servidor.
 - [P1.1 — Seguridad y privacidad](sprints/P1/P1.1_Report.md) Sin secretos operativos detectados. Identidad y ruta histórica pendientes de decisión.
-- [P1.2 — Recursos y licencias](sprints/P1/P1.2_Report.md) Bloqueada la redistribución. Ver [avisos](../THIRD_PARTY_NOTICES.md).
+- [P1.2 — Recursos y licencias](sprints/P1/P1.2_Report.md) Inventario inicial. P1.6 actualiza la procedencia de Anime Retro y distingue los [pendientes de binarios](../THIRD_PARTY_NOTICES.md).
 - [P1.3 — Documentación bilingüe](sprints/P1/P1.3_Report.md) Capturas con datos ficticios. M8.6 permanece en [TESTING.md](../TESTING.md).
 - [P1.4 — Versionado](sprints/P1/P1.4_Report.md) Propuesta v0.2.0 en c7350f3. Sin tag ni declaración de estabilidad.
-- [P1.5 — Validación final](sprints/P1/P1.5_Report.md) Instalación limpia verificada. [Publicación bloqueada y decisiones pendientes](PUBLICATION_REPORT.md).
+- [P1.5 — Validación final](sprints/P1/P1.5_Report.md) Instalación limpia verificada. [Revisión de publicación actualizada en P1.6](PUBLICATION_REPORT.md).
+- [P1.6 — Portfolio experimental y licencia MIT](sprints/P1/P1.6_Report.md) Anime Retro aclarado. [Dictamen](PUBLICATION_REPORT.md) pendiente de permiso para el WAV y de decisión sobre privacidad. Binarios postergados.

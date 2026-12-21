@@ -2,6 +2,12 @@
 
 Cliente y servidor comparten una versión de producto. La única fuente ejecutable es la constante `VERSION` en [shared/version.py](../shared/version.py). Usamos SemVer con tres números decimales sin ceros iniciales. El prefijo `v` identifica la versión en la interfaz, el historial y las carpetas. El MVP corresponde a v0.1.0 y R1 a v0.2.0. Las carpetas históricas conservan sus nombres.
 
+## v0.2.0 como versión de portfolio
+
+`v0.2.0` identifica el código funcional de R1 en `c7350f3`. Se presenta como versión experimental para revisión del código fuente y pruebas locales. El número permanece en `0.2.0`. Esta descripción no crea un tag ni una release. Las correcciones documentales y la licencia se incorporaron después de ese commit.
+
+La [revisión de publicación](PUBLICATION_REPORT.md) separa la exposición del código de la distribución de ejecutables, que queda postergada. La validación pendiente de [M8.6](../TESTING.md) impide declarar estabilidad de producción.
+
 ## Elección del incremento
 
 - **PATCH** aumenta para correcciones compatibles sin nuevas funciones.

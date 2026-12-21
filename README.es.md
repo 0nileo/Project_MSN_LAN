@@ -70,7 +70,7 @@ Remove-Item Env:QT_QPA_PLATFORM
 
 Para compilar localmente ejecutá `.\.venv\Scripts\python.exe tools/build_windows.py`. PyInstaller genera dos carpetas en `dist/MSN-LAN-vX.Y.Z` y comprueba ambos puntos de entrada. Conservá cada carpeta completa, incluida `_internal`. La compilación se detiene si el destino existe.
 
-**Estado de desarrollo** — La [serie 0.x](docs/VERSIONING.md) sigue en desarrollo. [Faltan pruebas](TESTING.md) sin Internet en dos equipos físicos y mediciones de rendimiento en LAN. Las pruebas locales no acreditan esos resultados.
+**Estado de desarrollo** — [v0.2.0](docs/VERSIONING.md) es una versión experimental de portfolio para revisar el código y hacer pruebas locales. La distribución pública de ejecutables queda postergada. [Faltan pruebas](TESTING.md) sin Internet en dos equipos físicos y mediciones de rendimiento en LAN. Las pruebas locales no acreditan esos resultados.
 
 ## Proceso de desarrollo
 

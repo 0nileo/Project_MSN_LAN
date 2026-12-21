@@ -1,48 +1,52 @@
-# Preparación para publicación de Project MSN LAN
+# Publicación del código fuente de Project MSN LAN
 
-**Decisión técnica del 21 de diciembre de 2026 — mantener privado.** El código funciona en las pruebas locales. Hay decisiones pendientes de derechos y privacidad que afectan incluso a una publicación sin ejecutables. La distribución de binarios tiene requisitos adicionales.
+**Revisión P1.6 del 21 de diciembre de 2026.** El objetivo inmediato es presentar **v0.2.0 como versión experimental de portfolio**. El código puede revisarse y probarse en Windows. La distribución de ejecutables queda postergada y la estabilidad de producción sigue sin acreditarse.
 
-## Bloqueantes según el destino
+**Recomendación.** Mantener privado el repositorio actual hasta documentar el permiso de publicación de `bubble.wav`. Es el único bloqueo de recursos identificado para exponer el árbol actual. Si se obtiene el permiso y el titular acepta la exposición de los metadatos descritos abajo, recomiendo publicar el código con su historial tras cotejar las referencias remotas y recibir autorización. No hace falta esperar a M8.6 ni resolver el empaquetado de Qt para presentar el código experimental.
 
-| Destino | Hallazgo | Condición para avanzar |
+## Código fuente y recursos versionados
+
+| Clasificación | Hallazgo | Consecuencia para el portfolio |
 | --- | --- | --- |
-| Repositorio público | `client/resources/bubble.wav` permanece en HEAD y desde `6411230`. No se acreditó el derecho a redistribuir el fragmento suministrado. El MP3 de entrada no figura entre los objetos revisados. | Obtener una autorización documentada o aprobar un reemplazo y resolver también las revisiones históricas. Se conservó el WAV intacto. |
-| Repositorio público | Faltan autoría y permiso verificables del pack Anime Retro, 48 PNG incorporados en `d7142c2`. | Acreditar derechos sobre los 16 diseños y sus tamaños o sustituirlos y revisar también el historial. Las [capturas](../README.es.md) nuevas evitan el pack. |
-| Historial público | Un correo de autor y committer y una ruta de usuario en versiones anteriores de UX-001. La ruta ya se anonimizó en el informe vigente. | Confirmar que el titular acepta esa exposición o elegir otra estrategia de publicación. Configurar un correo privado para futuros commits no altera los anteriores. |
-| Ejecutables | Cliente y servidor incluyen [Qt Virtual Keyboard](https://doc.qt.io/qt-6/qtvirtualkeyboard-index.html), disponible bajo GPLv3 o licencia comercial. El cliente incluye FFmpeg. Faltan avisos y evidencia de cumplimiento por componente. | Recomiendo excluir el plugin y la DLL si no son necesarios, recompilar y probar entrada de texto. Si se conservan, justificar una vía de licencia compatible. Completar los [avisos y requisitos de entrega](../THIRD_PARTY_NOTICES.md) de cada paquete, incluidas bibliotecas nativas y fuentes correspondientes. |
-| Versión estable | Sigue abierta [M8.6](../TESTING.md). Las autopruebas locales no miden latencia en LAN ni cubren el ciclo completo sin Internet. | Completar la matriz en dos PCs y verificar los criterios de estabilidad de la [política](VERSIONING.md). La decisión sobre una licencia propia también corresponde al titular. |
+| Bloqueante | [Efecto de mensaje](../client/resources/bubble.wav) incorporado en `6411230` y presente en el árbol actual. [UX-001](sprints/R1/UX-001_Report.md) acredita la conversión de un MP3 aportado, sin constancia del permiso de redistribución. | Una copia pública del repositorio entregaría también el WAV aunque no se vendan ejecutables. Obtener autorización que cubra el archivo y su historial. El original MP3 no apareció en la auditoría. |
+| Resuelto | Licencia del código propio | Se adoptó [MIT](../LICENSE) para el código propio y su documentación asociada. Los archivos multimedia quedan fuera de esa concesión. Las dependencias conservan sus respectivas licencias. Ver [alcance e inventario](../THIRD_PARTY_NOTICES.md). |
+| Resuelto | Procedencia de Anime Retro | Según el responsable, los 16 diseños se generaron mediante ChatGPT ImageGen para este proyecto. Se verificaron 48 PNG, uno por diseño en 19, 32 y 128 px, contra el [manifiesto](../client/resources/emoticons.json). Se retira el bloqueo por procedencia desconocida de [P1.2](sprints/P1/P1.2_Report.md). |
+| Recomendado | Comprobar el alcance exacto de la publicación | Comparar ramas y tags del servidor con las referencias locales antes del cambio de visibilidad. Examinar cualquier diferencia y mantener fuera de Git los perfiles, secretos, backups y datos de ejecución. |
+| Opcional | Seguimiento de recursos | Conservar en privado la evidencia original de generación y registrar la procedencia de futuros recursos al incorporarlos. |
 
-**Audio propuesto, sin implementar.** Generar localmente una señal breve con barrido de frecuencia y envolvente de amplitud propios mediante `math` y `wave`. Conservar el generador y los parámetros, verificar volumen y reproducción con Qt y escuchar el resultado en Windows. Los pasos se detallan en [P1.2](sprints/P1/P1.2_Report.md).
+El ZIP mencionado en [UX-004](sprints/R1/UX-004_Report.md) describe el medio de importación. La procedencia se basa en la declaración del responsable. Los [términos de OpenAI](https://openai.com/policies/terms-of-use/) atribuyen al usuario los derechos de OpenAI sobre las salidas en la medida permitida por la ley y advierten que pueden existir resultados similares. Esta revisión no certifica exclusividad ni concede una licencia independiente de reutilización de los PNG.
 
-**Historia de Git.** Sustituir un archivo en una revisión futura deja intactos los objetos anteriores. Si se consiguen permisos y consentimiento, conservar el historial mantiene la trazabilidad. Si faltan, recomiendo mantener el original privado y considerar una copia pública independiente basada en una revisión saneada, con menos historia pública. Una reescritura coordinada cambiaría los identificadores y exigiría revisar clones y referencias. Ninguna de estas acciones está autorizada ni fue realizada. Antes de cambiar la visibilidad, comparar las referencias del servidor con las auditadas y repetir el control sobre cualquier diferencia.
+**Si no se consigue permiso para el WAV**, la alternativa recomendada es aprobar por separado un efecto sintetizado localmente y verificar reproducción, preferencias y autopruebas. `client/windows.py` carga el archivo y `client/__main__.py` lo abre durante `--self-test`. Omitirlo sin sustitución dejaría incompleta esa copia. Una versión futura podría exponerse mediante una copia independiente sin las revisiones que contienen el WAV, manteniendo privado el original. Un commit que lo reemplace por sí solo no retira el archivo histórico. El audio permanece intacto.
 
-## Licencia propia pendiente de aprobación
+## Privacidad del historial
 
-Recomiendo **MIT** para el código propio si se busca facilitar su reutilización en un portfolio. Confirmar titularidad y alcance sobre código, documentación e imágenes antes de crear `LICENSE`. Las licencias de terceros se conservan por separado. Elegir una licencia propia no resuelve los permisos faltantes.
+Revisión sobre `a1cd421`, antes del commit documental P1.6. El clon local completo contenía 207 archivos en HEAD, 51 commits, `main`, `origin/main` y ningún tag. No se consultó el servidor remoto. Se omiten nombres, direcciones y rutas personales.
 
-| Opción | Qué implica |
+| Tipo de información | Evidencia | Evaluación y acción |
+| --- | --- | --- |
+| Identificación ordinaria en Git | Una misma combinación de nombre y correo en autor y committer de los 51 commits. El correo no es de tipo `noreply`. | Permite vincular el trabajo con una identidad y contactar al autor. Confirmar que esa atribución pública resulta aceptable. La opción [noreply de GitHub](https://docs.github.com/en/account-and-profile/reference/email-addresses-reference) puede reducir la exposición futura. |
+| Identificación ordinaria del equipo | Dos comandos de `docs/sprints/R1/UX-001_Report.md`, líneas históricas 15 y 16, incluían la carpeta del usuario de Windows, Descargas y el nombre del MP3. La misma ruta figuraba en seis revisiones, desde `6411230` hasta `4023d5b`, incluidas `81cb90b` y `c7350f3`. | Puede correlacionar un nombre de usuario local con el autor. `65e3204` anonimizó el texto vigente. Las revisiones anteriores siguen siendo accesibles. |
+| Secretos y datos sensibles de operación | Al repetir el análisis de [P1.1](sprints/P1/P1.1_Report.md) sobre los 459 blobs alcanzables, no se detectaron credenciales operativas, tokens reales, claves privadas, bases de datos, perfiles de conexión ni copias en el historial analizado. Las [capturas](sprints/P1/P1.3_Report.md) usan datos ficticios. | No se identificó una filtración que justifique rotar credenciales o reescribir Git. El análisis local es heurístico y no descarta material ajeno al clon. |
+
+Las demás rutas absolutas detectadas corresponden a la ubicación estándar de OpenSSL en Git para Windows. Los literales de autenticación revisados son datos de prueba o comprobaciones de formato. Las direcciones IP corresponden a ejemplos, redes privadas permitidas y pruebas locales.
+
+**Decisión de privacidad.** El nombre, el correo y la ruta son datos personales ordinarios. No confieren acceso al sistema. Si el titular acepta su exposición, conservar la historia mantiene la trazabilidad. Si prefiere ocultarlos, mantener privado el original y valorar una copia independiente con identidad de publicación elegida. Cambiar ahora el correo de Git no modifica los commits anteriores.
+
+## Ejecutables de Windows — distribución postergada
+
+Los paquetes de prueba inspeccionados en P1.2 están fuera del control de versiones. El árbol de fuentes no incluye DLL, ejecutables ni wheels. Las siguientes condiciones se aplican antes de distribuir binarios, incluso de forma gratuita.
+
+| Prioridad | Tarea pendiente |
 | --- | --- |
-| [MIT](https://choosealicense.com/licenses/mit/) | Permisiva y breve. Exige conservar los avisos de autoría y licencia al redistribuir. |
-| [Apache-2.0](https://choosealicense.com/licenses/apache-2.0/) | Permisiva con concesión expresa de patentes, identificación de cambios y conservación de avisos aplicables. |
-| [GPL-3.0](https://choosealicense.com/licenses/gpl-3.0/) | Copyleft fuerte. Al distribuir obras derivadas cubiertas hay que mantener las condiciones aplicables y facilitar el código fuente correspondiente. |
-| [Sin licencia por ahora](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository) | Conserva el régimen de derechos por defecto. La visibilidad pública por sí sola no concede una licencia general de reutilización. |
+| Bloqueante para binarios | Resolver [Qt Virtual Keyboard](https://doc.qt.io/qt-6/qtvirtualkeyboard-index.html), disponible bajo GPLv3 o licencia comercial. Los dos paquetes contienen `Qt6VirtualKeyboard.dll` y `qtvirtualkeyboardplugin.dll`. Si son prescindibles, excluirlos en una compilación futura y volver a probar la entrada de texto. Si se conservan, documentar una vía de licencia compatible. |
+| Bloqueante para binarios | Revisar FFmpeg en el cliente y completar los textos legales, avisos y fuentes correspondientes exigibles para cada paquete. Ver [inventario de terceros](../THIRD_PARTY_NOTICES.md). Resolver también el audio si se incluye. |
+| Recomendado | Repetir las autopruebas sobre los paquetes definitivos y la instalación en dos PCs. |
+| Opcional | Evaluar firma de ejecutables y automatización del inventario por compilación. |
 
-## Recomendados
+## Versión y evidencia técnica
 
-- Antes de una publicación, limitar el alta de archivos locales al staging revisado. Los nombres de perfiles son libres. Preferir la carpeta ignorada `data/`. Ver [auditoría de privacidad](sprints/P1/P1.1_Report.md).
-- Revisar la advertencia de Starlette sobre httpx en la siguiente actualización controlada del lock. Mantener pip 26.3.1 para la reconstrucción probada mientras el soporte de pylock siga marcado como experimental por esa versión.
-- Verificar manualmente la interfaz, la visualización de «Acerca de», el sonido y la instalación completa. No distribuir las carpetas de prueba actuales.
+- [v0.2.0](VERSIONING.md) identifica el producto funcional de R1 en `c7350f3`. Ese commit precede a la anonimización, la licencia y los nuevos README. Para el portfolio conviene presentar la revisión documental vigente una vez resuelto el audio. No se creó ningún tag ni release.
+- [M8.6](../TESTING.md) sigue pendiente para la estabilidad de producción. Quedan las pruebas completas sin Internet en dos PCs, recuperación ante interrupciones y mediciones de rendimiento en LAN.
+- [P1.5](sprints/P1/P1.5_Report.md) documenta la instalación limpia y las 40 versiones verificadas. [P1.6](sprints/P1/P1.6_Report.md) registra la revisión actual y los controles de regresión. Conviene revisar la advertencia de Starlette sobre httpx en la próxima actualización controlada.
 
-## Opcionales
-
-- Automatizar el chequeo de enlaces y el inventario de componentes por build.
-- Evaluar la firma de ejecutables cuando se apruebe una distribución.
-
-## Evidencia y límites de la auditoría
-
-- [P1.1](sprints/P1/P1.1_Report.md) cubrió la base inicial de 196 archivos, 45 commits, las referencias locales de ramas y ningún tag. No se identificaron secretos reales vigentes o eliminados, bases, backups ni perfiles versionados. El alcance es local y heurístico. No se verificó el estado actual del servidor remoto.
-- [P1.2](sprints/P1/P1.2_Report.md) contrastó las 40 distribuciones del lock y los recursos. [P1.3](sprints/P1/P1.3_Report.md) incorporó [inglés](../README.md), [español](../README.es.md) y capturas ficticias. Se conservaron los ADR y la evidencia de desarrollo.
-- [P1.4](sprints/P1/P1.4_Report.md) identificó la última versión funcional de producto en `c7350f3a12d2e27a2ccdf08489bd37c0327a1d5e`. Propuesta de tag anotado **v0.2.0** sobre ese commit si se autoriza conservar la historia. Señalaría el estado previo a P1, incluida la ruta histórica. No se creó el tag. La versión es de desarrollo.
-- [P1.5](sprints/P1/P1.5_Report.md) verificó el entorno habitual y una instalación limpia con 40 versiones coincidentes. En ambos pasaron las 132 pruebas, Ruff y pip check después de corregir [una interferencia del temporizador de prueba](sprints/P1/P1.5a_Report.md). Las dos aplicaciones locales devolvieron 0 en `--self-test`. Sin cambios en el programa ni en las dependencias.
-
-Solo se hicieron commits locales. No se cambió la visibilidad, no se publicó una release, no se reescribió el historial y no se hizo push. El cierre técnico de la auditoría no representa aprobación de publicación.
+La revisión se limita a documentación y licencia. Se mantienen la funcionalidad, los recursos y el historial. No se realizó ningún cambio de visibilidad, push ni publicación.

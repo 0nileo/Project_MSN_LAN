@@ -70,7 +70,7 @@ Remove-Item Env:QT_QPA_PLATFORM
 
 For a local build, run `.\.venv\Scripts\python.exe tools/build_windows.py`. PyInstaller builds two folders under `dist/MSN-LAN-vX.Y.Z` and checks both entry points. Keep each folder intact, including `_internal`. Existing versions are never overwritten.
 
-**Development status** — The [0.x series](docs/VERSIONING.md) is under development. Full offline testing on two physical PCs and LAN performance measurements [remain open](TESTING.md). Local tests cannot establish those results.
+**Development status** — [v0.2.0](docs/VERSIONING.md) is an experimental portfolio version for source review and local testing. Public Windows binaries are deferred. Full offline testing on two physical PCs and LAN performance measurements [remain open](TESTING.md). Local tests cannot establish those results.
 
 ## Development process
 
