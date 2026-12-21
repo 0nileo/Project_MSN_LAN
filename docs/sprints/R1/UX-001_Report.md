@@ -11,9 +11,11 @@ if not self.bubble.isPlaying():
 
 También se modificaron tests/test_notifications.py, tools/build_windows.py y docs/PROGRESS.md y se creó este informe. Sin bajas ni dependencias nuevas. QtMultimedia forma parte de PySide6. FFmpeg ya instalado solo se usa al preparar el WAV.
 
+La ruta y el nombre del archivo de entrada se anonimizaron en P1.1.
+
 ~~~powershell
-ffmpeg -nostdin -hide_banner -i 'C:\Users\Okami\Downloads\Pop Sound Effect #sound.mp3' -af silencedetect=noise=-45dB:d=0.12 -f null -
-ffmpeg -nostdin -loglevel error -n -i 'C:\Users\Okami\Downloads\Pop Sound Effect #sound.mp3' -ss 5.060 -t 0.225 -ar 44100 -ac 1 -c:a pcm_s16le -map_metadata -1 client/resources/bubble.wav
+ffmpeg -nostdin -hide_banner -i "$env:USERPROFILE\Downloads\sample.mp3" -af silencedetect=noise=-45dB:d=0.12 -f null -
+ffmpeg -nostdin -loglevel error -n -i "$env:USERPROFILE\Downloads\sample.mp3" -ss 5.060 -t 0.225 -ar 44100 -ac 1 -c:a pcm_s16le -map_metadata -1 client/resources/bubble.wav
 .\.venv\Scripts\python.exe -m ruff format client/windows.py client/__main__.py tests/test_notifications.py tools/build_windows.py
 .\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_notifications.py
 .\.venv\Scripts\python.exe -m ruff check .

@@ -30,3 +30,23 @@ certs/
 *.pem
 *.pfx
 *.p12
+*.der
+*.crt
+*.cer
+*.jks
+*.ppk
+*.key.*
+*.pem.*
+*.bak
+*.backup
+*.db.*
+*.sqlite.*
+*.sqlite3.*
+msn-*.zip
+snapshot.zip
+
+# Perfiles LAN locales. Para otros nombres usar data/.
+conexion*.json
+connection*.json
+perfil*.json
+profile*.json

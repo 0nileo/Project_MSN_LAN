@@ -92,3 +92,4 @@ El responsable informó una primera prueba funcional exitosa entre dos PCs. Qued
 ## P1 — Preparación para publicación
 
 - [P1.5a — Temporizador en la prueba del panel](sprints/P1/P1.5a_Report.md) El fallo encontrado al validar P1 se corrigió sin tocar el servidor.
+- [P1.1 — Seguridad y privacidad](sprints/P1/P1.1_Report.md) Sin secretos operativos detectados. Identidad y ruta histórica pendientes de decisión.
