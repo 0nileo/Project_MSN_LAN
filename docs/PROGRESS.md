@@ -88,3 +88,7 @@ El responsable informó una primera prueba funcional exitosa entre dos PCs. Qued
 - [ADR-005](adr/005-direct-conversations.md) justifica la pareja canónica y delimita la migración futura de participantes.
 - [M5.R1 — Recuperación de envíos fallidos](sprints/M5/M5.R1_Report.md) cubre rechazo, vencimiento y conservación del borrador.
 - Revisar `client/desktop.py` al incorporar grupos y en M6. Mantener el enrutamiento de sesión en Desktop y separar políticas con estado propio, en especial notificaciones y Quick Reply. Evitar extracciones mecánicas por cantidad de líneas.
+
+## P1 — Preparación para publicación
+
+- [P1.5a — Temporizador en la prueba del panel](sprints/P1/P1.5a_Report.md) El fallo encontrado al validar P1 se corrigió sin tocar el servidor.

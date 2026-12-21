@@ -295,8 +295,12 @@ def test_panel_maintenance_and_restored_access(qtbot, tmp_path, tls_files, monke
         assert invitation
         with connect(database) as db:
             register(db, "alice", "before", invitation)
+        original_interval = view.expire.interval()
+        assert original_interval == 60_000
         view.expire.start(10)
         qtbot.waitUntil(lambda: not view.secret.text())
+        # start(ms) also changes the interval for the next recovery code.
+        view.expire.setInterval(original_interval)
         view.backup.click()
         qtbot.waitUntil(lambda: view.task is None)
         assert "verificada" in view.result.text()
