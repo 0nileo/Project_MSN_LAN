@@ -4,7 +4,7 @@ Cliente y servidor comparten una versión de producto. La única fuente ejecutab
 
 ## v0.2.0 como versión de portfolio
 
-`v0.2.0` identifica el código funcional de R1 en `c7350f3`. Se presenta como versión experimental para revisión del código fuente y pruebas locales. El número permanece en `0.2.0`. Esta descripción no crea un tag ni una release. Las correcciones documentales y la licencia se incorporaron después de ese commit.
+`v0.2.0` identifica el código funcional de R1 en `c7350f3`. Se presenta como versión experimental para revisión del código fuente y pruebas locales. El número permanece en `0.2.0`. Esta descripción no crea un tag ni una release. La revisión vigente presenta el desarrollo personal para consulta pública del código fuente sin licencia de código abierto.
 
 La [revisión de publicación](PUBLICATION_REPORT.md) separa la exposición del código de la distribución de ejecutables, que queda postergada. La validación pendiente de [M8.6](../TESTING.md) impide declarar estabilidad de producción.
 

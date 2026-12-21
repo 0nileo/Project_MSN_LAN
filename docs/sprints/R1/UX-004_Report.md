@@ -1,5 +1,7 @@
 # UX-004 — Anime Retro
 
+El responsable del proyecto confirmó en P1.6 que los 16 emoticones son recursos originales generados mediante IA con ChatGPT ImageGen para este proyecto. Los 48 PNG representan los mismos diseños en tres tamaños.
+
 Se incorporó el manifiesto client/resources/emoticons.json y sus 16 PNG por directorio png_19, png_32 y png_128. Se validaron nombres, dimensiones y transparencia con zipfile y QImage. El ZIP, el atlas y el tamaño de 24 px se omiten. La primera inspección en consola falló por codificación cp932 de las tildes. La lectura explícita de UTF-8 resolvió la inspección.
 
 client/emoticons.py construye el selector y un QStyledItemDelegate. En client/chat.py se guarda el texto íntegro de cada fila y se marca únicamente si contiene atajos independientes. Se conservan diez atajos previos. (Y) y (F) se leen literalmente por carecer de equivalente gráfico. El selector inserta el primer alias y separadores cuando hacen falta. Los avisos de client/notifications.py mantienen el texto plano. Sin cambios de persistencia, red o servidor.

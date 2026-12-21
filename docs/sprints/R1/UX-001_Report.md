@@ -1,4 +1,4 @@
-# UX-001 — Burbuja de mensaje
+# UX-001 — Efecto de notificación personalizado
 
 El MP3 suministrado contiene cinco transitorios separados. Al escuchar la muestra y medir silencios seleccioné el segundo (5,079 a 5,155 s). Se creó client/resources/bubble.wav con margen para el ataque y la cola. El original queda fuera del proyecto. El adjunto carece de licencia verificable. Uso local de prueba únicamente, distribución pública bloqueada hasta documentar procedencia y permiso.
 
@@ -11,11 +11,11 @@ if not self.bubble.isPlaying():
 
 También se modificaron tests/test_notifications.py, tools/build_windows.py y docs/PROGRESS.md y se creó este informe. Sin bajas ni dependencias nuevas. QtMultimedia forma parte de PySide6. FFmpeg ya instalado solo se usa al preparar el WAV.
 
-La ruta y el nombre del archivo de entrada se anonimizaron en P1.1.
+La entrada se muestra con una ruta relativa de ejemplo. El archivo de origen no se incluye en el repositorio.
 
 ~~~powershell
-ffmpeg -nostdin -hide_banner -i "$env:USERPROFILE\Downloads\sample.mp3" -af silencedetect=noise=-45dB:d=0.12 -f null -
-ffmpeg -nostdin -loglevel error -n -i "$env:USERPROFILE\Downloads\sample.mp3" -ss 5.060 -t 0.225 -ar 44100 -ac 1 -c:a pcm_s16le -map_metadata -1 client/resources/bubble.wav
+ffmpeg -nostdin -hide_banner -i "./sample.mp3" -af silencedetect=noise=-45dB:d=0.12 -f null -
+ffmpeg -nostdin -loglevel error -n -i "./sample.mp3" -ss 5.060 -t 0.225 -ar 44100 -ac 1 -c:a pcm_s16le -map_metadata -1 client/resources/bubble.wav
 .\.venv\Scripts\python.exe -m ruff format client/windows.py client/__main__.py tests/test_notifications.py tools/build_windows.py
 .\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_notifications.py
 .\.venv\Scripts\python.exe -m ruff check .

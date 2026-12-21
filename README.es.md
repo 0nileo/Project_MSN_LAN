@@ -4,6 +4,8 @@
 
 Mensajería de escritorio para equipos Windows en una red local privada. Una PC aloja el servidor. Podés conversar en ventanas independientes, dejar mensajes a contactos desconectados y responder desde un aviso. Una vez instalado, el sistema funciona sin Internet. La interfaz está en español.
 
+Este es un proyecto personal de portfolio. El código se presenta para consulta pública sin licencia de código abierto en esta revisión. Los componentes de terceros conservan [sus propios términos](THIRD_PARTY_NOTICES.md).
+
 | Contactos y presencia | Quick Reply |
 | --- | --- |
 | ![Contactos de Luna por proyecto con dos mensajes de Sol sin leer](docs/screenshots/contacts.png) | ![Sol propone probar el chat sin Internet y Luna escribe una respuesta](docs/screenshots/quick-reply.png) |
@@ -13,7 +15,8 @@ Las dos capturas muestran el cliente Qt con cuentas y mensajes ficticios.
 ## Funcionalidades
 
 - Registro por invitación, sesiones revocables, perfiles, avatares y grupos privados de contactos.
-- Conversaciones individuales con indicador de escritura, formato de texto, emoticones, zumbidos y un efecto de notificación personalizado. Los estados de disponibilidad regulan las interrupciones.
+- Conversaciones individuales con indicador de escritura, formato de texto, zumbidos y un efecto de notificación personalizado. Los estados de disponibilidad regulan las interrupciones.
+- El selector Anime Retro incluye 16 emoticones originales generados mediante IA para este proyecto.
 - Historial paginado, contadores privados de mensajes sin leer y reconexión automática. El servidor comprueba los identificadores de envío para evitar duplicados durante los reintentos.
 - Administración local de invitaciones, retención, copias de seguridad y recuperación.
 

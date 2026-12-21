@@ -4,6 +4,8 @@
 
 A Windows desktop messenger for a private local network. One PC hosts the server. People on the LAN can chat in separate windows, leave messages for offline contacts and reply from a notification. Once installed, the system works without Internet access. The interface is in Spanish.
 
+This is a personal portfolio project. The source is intended for public review. This revision is offered without an open-source license. Third-party components retain [their own terms](THIRD_PARTY_NOTICES.md).
+
 | Contacts and presence | Quick Reply |
 | --- | --- |
 | ![Luna's contacts grouped by project with two unread messages from Sol](docs/screenshots/contacts.png) | ![Sol asks to test offline and Luna drafts a reply](docs/screenshots/quick-reply.png) |
@@ -13,7 +15,8 @@ Both screenshots show the Qt client with fictional accounts and messages.
 ## What it does
 
 - Invitation-only registration, revocable sessions, profiles, avatars and private contact groups.
-- One-to-one conversations with typing indicators, formatted text, emoticons, nudges and a custom notification effect. Availability settings control interruptions.
+- One-to-one conversations with typing indicators, formatted text, nudges and a custom notification effect. Availability settings control interruptions.
+- The Anime Retro picker features 16 original emoticons generated with AI for this project.
 - Paginated history, private unread counts and automatic reconnection. The server checks message identifiers to prevent duplicate sends during retries.
 - Local administration for invitations, retention, backups and recovery.
 

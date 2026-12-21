@@ -97,4 +97,5 @@ El responsable informó una primera prueba funcional exitosa entre dos PCs. Qued
 - [P1.3 — Documentación bilingüe](sprints/P1/P1.3_Report.md) Capturas con datos ficticios. M8.6 permanece en [TESTING.md](../TESTING.md).
 - [P1.4 — Versionado](sprints/P1/P1.4_Report.md) Propuesta v0.2.0 en c7350f3. Sin tag ni declaración de estabilidad.
 - [P1.5 — Validación final](sprints/P1/P1.5_Report.md) Instalación limpia verificada. [Revisión de publicación actualizada en P1.6](PUBLICATION_REPORT.md).
-- [P1.6 — Portfolio experimental y licencia MIT](sprints/P1/P1.6_Report.md) Anime Retro aclarado. [Dictamen](PUBLICATION_REPORT.md) pendiente de permiso para el WAV y de decisión sobre privacidad. Binarios postergados.
+- [P1.6 — Portfolio experimental y revisión de recursos](sprints/P1/P1.6_Report.md) Anime Retro aclarado. Decisión de licencia sustituida en P1.7. Binarios postergados.
+- [P1.7 — Portfolio personal sin licencia de código abierto](sprints/P1/P1.7_Report.md) Historial conservado y ejemplos con rutas relativas. Ver [condiciones de publicación](PUBLICATION_REPORT.md).
